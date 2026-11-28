@@ -8,6 +8,8 @@ local SND = require "modules.sound"
 local DIALOG = UI.DIALOG
 
 local bounding_node, bounding_node_preview, bounding_node_transform, aux_node, button_box, playback_box
+local input_blocker_geo_list, input_blocker_geo_buttons_1, input_blocker_geo_buttons_2
+local visibility_box, visibility_box_buttons
 local close_button, timeline, scrubber, time_display, time_tween, time_length, selected_timeline
 
 local get_current_transform, previous_transform_name
@@ -46,17 +48,18 @@ local TEMPO_SECTION = hash("tempo_section")
 local NOBEAT_START = hash("nobeat_start")
 local NOBEAT_END = hash("nobeat_end")
 
-local set_ui
+local set_ui, ui_mode
 
 local function set_button_colours()
-	gui.set_color(gui.get_node("button_colour/main"), MOD.colour_override_main or SET.custom_colour_main)
-	gui.set_color(gui.get_node("button_colour/fog"), MOD.colour_override_fog or SET.custom_colour_fog)
-	gui.set_color(gui.get_node("button_colour/glow"), MOD.colour_override_glow or SET.custom_colour_glow)
-	gui.set_color(gui.get_node("button_colour/enemy"), MOD.colour_override_enemy or SET.custom_colour_enemy)
-	gui.set_color(gui.get_node("button_colour_model/main"), MOD.colour_override_main or SET.custom_colour_main)
-	gui.set_color(gui.get_node("button_colour_model/fog"), MOD.colour_override_fog or SET.custom_colour_fog)
-	gui.set_color(gui.get_node("button_colour_model/glow"), MOD.colour_override_glow or SET.custom_colour_glow)
-	gui.set_color(gui.get_node("button_colour_model/enemy"), MOD.colour_override_enemy or SET.custom_colour_enemy)
+	gui.set_color(gui.get_node("button_colour/main"), SET.colours_preview_override.main)
+	gui.set_color(gui.get_node("button_colour/fog"), SET.colours_preview_override.fog)
+	gui.set_color(gui.get_node("button_colour/glow"), SET.colours_preview_override.glow)
+	gui.set_color(gui.get_node("button_colour/enemy"), SET.colours_preview_override.enemy)
+	gui.set_color(gui.get_node("button_colour_model/main"), SET.colours_model.main)
+	gui.set_color(gui.get_node("button_colour_model/fog"), SET.colours_model.fog)
+	gui.set_color(gui.get_node("button_colour_model/glow"), SET.colours_model.glow)
+	gui.set_color(gui.get_node("button_colour_model/enemy"), SET.colours_model.enemy)
+	gui.set_enabled(gui.get_node("button_colour/override"), not SET.colour_override)
 end
 
 local function get_viewport()
@@ -170,6 +173,11 @@ function init(self)
 	bounding_node = gui.get_node("model_viewer")
 	bounding_node_preview = gui.get_node("model_viewer_preview")
 	bounding_node_transform = gui.get_node("model_viewer_transform")
+	input_blocker_geo_list = gui.get_node("input_blocker_geo_list")
+	input_blocker_geo_buttons_1 = gui.get_node("input_blocker_geo_buttons_1")
+	input_blocker_geo_buttons_2 = gui.get_node("input_blocker_geo_buttons_2")
+	visibility_box = gui.get_node("visibility_box")
+	visibility_box_buttons = gui.get_node("visibility_box_buttons")
 	button_box = gui.get_node("button_box")
 	playback_box = gui.get_node("playback_box")
 	close_button = gui.get_node("close_preview/button_white")
@@ -184,6 +192,8 @@ function init(self)
 	gui.set_render_order(1)
 	gui.set_enabled(timeline, false)
 	gui.set_visible(timeline, false)
+	gui.set_enabled(gui.get_node("button_colour/override"), true)
+	gui.set_enabled(gui.get_node("button_colour_model/override"), false)
 	if SET.metronome_on then
 		gui.play_flipbook(gui.get_node("toggle_metronome/text"), "button_metronome")
 	else
@@ -191,7 +201,6 @@ function init(self)
 	end
 	set_ui(hash("model"))
 	UI.load_template({"reset_view", "show_transforms"}, TAB_NAME)
-	set_button_colours()
 end
 
 local action_bars, timelines = {}, {}
@@ -336,7 +345,7 @@ local function close_preview()
 	else
 		set_ui(hash("map_preview"))
 	end
-	msg.post(".", hash("reset_tween"))	
+	msg.post(".", hash("reset_tween"))
 	MOD.map_preview = false
 	MOD.tween_preview = false
 	MOD.vacuum_preview = false
@@ -429,7 +438,7 @@ local function show_visibility_box(state)
 	else
 		SET.show_visibility_buttons = state
 	end
-	gui.set_enabled(gui.get_node("visibility_box_buttons"), SET.show_visibility_buttons)
+	gui.set_enabled(visibility_box_buttons, SET.show_visibility_buttons)
 	if SET.show_visibility_buttons then
 		UI.load_template({"hide_geo", "hide_colliders", "hide_props", "hide_beatcubes", "hide_obstacles", "hide_grid",
 		"hide_fog", "toggle_music", "toggle_metronome", "button_colour"}, TAB_NAME)
@@ -844,11 +853,13 @@ local function preview_setup_shared(message)
 end
 
 function set_ui(mode)
+	ui_mode = mode
 	update_time_units_button()
+	set_button_colours()
 	show_visibility_box(false)
 	UI.unload_template(TAB_NAME)
 	UI.load_template({"reset_view"}, TAB_NAME)
-	if mode == hash("model") or mode == hash("rotate") or mode == hash("transform") then
+	if mode == hash("model") or mode == hash("rotate") or mode == hash("transform") or mode == hash("geo") then
 		gui.set_enabled(gui.get_node("toggle_visibility/button_white"), false)
 		gui.set_enabled(gui.get_node("label_model"), false)
 		gui.set_enabled(time_display, false)
@@ -857,7 +868,7 @@ function set_ui(mode)
 		gui.set_enabled(gui.get_node("pick_model/button_white"), false)
 		gui.set_enabled(scrubber, false)
 		gui.set_enabled(gui.get_node("playback_box"), false)
-		gui.set_enabled(gui.get_node("visibility_box"), false)
+		gui.set_enabled(visibility_box, false)
 		gui.set_enabled(gui.get_node("close_preview/button_white"), false)
 		gui.set_enabled(gui.get_node("move_terrain/button_white"), false)
 		gui.set_enabled(gui.get_node("lock_cam/button_white"), false)
@@ -867,6 +878,13 @@ function set_ui(mode)
 			gui.set_enabled(gui.get_node("show_transforms/button_white"), false)
 			gui.set_enabled(gui.get_node("hide_grid_model/button_white"), false)
 			gui.set_enabled(gui.get_node("button_colour_model/button_white"), false)
+		elseif mode == hash("geo") then
+			change_bounds(bounding_node_preview)
+			gui.set_enabled(gui.get_node("find_prop/button_white"), false)
+			gui.set_enabled(gui.get_node("show_transforms/button_white"), false)
+			gui.set_enabled(gui.get_node("hide_grid_model/button_white"), true)
+			gui.set_enabled(gui.get_node("button_colour_model/button_white"), true)
+			UI.load_template({"hide_grid_model", "button_colour_model"}, TAB_NAME)
 		else
 			UI.load_template({"find_prop", "show_transforms", "hide_grid_model", "button_colour_model"}, TAB_NAME)
 			gui.set_enabled(gui.get_node("hide_grid_model/button_white"), true)
@@ -905,7 +923,7 @@ function set_ui(mode)
 			gui.set_enabled(gui.get_node("lock_cam/button_white"), false)
 			gui.set_enabled(gui.get_node("hide_grid_model/button_white"), true)
 			gui.set_enabled(gui.get_node("button_colour_model/button_white"), true)
-			gui.set_enabled(gui.get_node("visibility_box"), false)
+			gui.set_enabled(visibility_box, false)
 			gui.set_enabled(time_tween, true)
 		elseif mode == hash("tween_context") then
 			UI.load_template({"pick_model", "lock_cam", "move_terrain"}, TAB_NAME)
@@ -919,7 +937,7 @@ function set_ui(mode)
 			gui.set_enabled(gui.get_node("lock_cam/button_white"), true)
 			gui.set_enabled(gui.get_node("hide_grid_model/button_white"), false)
 			gui.set_enabled(gui.get_node("button_colour_model/button_white"), false)
-			gui.set_enabled(gui.get_node("visibility_box"), true)
+			gui.set_enabled(visibility_box, true)
 			gui.set_enabled(time_tween, true)
 		elseif mode == hash("map_preview") then
 			UI.load_template({"toggle_visibility", "lock_cam", "move_terrain"}, TAB_NAME)
@@ -932,7 +950,7 @@ function set_ui(mode)
 			gui.set_enabled(gui.get_node("lock_cam/button_white"), true)
 			gui.set_enabled(gui.get_node("hide_grid_model/button_white"), false)
 			gui.set_enabled(gui.get_node("button_colour_model/button_white"), false)
-			gui.set_enabled(gui.get_node("visibility_box"), true)
+			gui.set_enabled(visibility_box, true)
 			gui.set_enabled(time_tween, false)
 		end
 	end
@@ -966,12 +984,12 @@ function on_message(self, message_id, message, sender)
 				gui.set_enabled(gui.get_node("pick_model/button_white"), true)
 			end
 		elseif message.dialog == "dialog_colours" then
-			set_button_colours()
-			msg.post(".", "colours_changed")
 			if message.current_dialog and UI.tab[message.current_dialog] then
 				msg.post(UI.tab[message.current_dialog].path, hash("acquire_input_focus"))
 			end
 		end
+	elseif message_id == hash("colours_changed") then
+		set_button_colours()
 	elseif message_id == hash("set_ui") then
 		set_ui(message.mode)
 	elseif message_id == hash("update_transform_button") then
@@ -1054,15 +1072,16 @@ end
 local function evaluate_button(button)
 	if button == "button_colour" or button == "button_colour_model" then
 		local current_dialog
-		if current_bounding_node == bounding_node_transform then
-			print("This shouldn't happen any more")
-		elseif current_bounding_node == bounding_node_preview then
+		if ui_mode == hash("tween_vacuum") or ui_mode == hash("tween_context") or ui_mode == hash("map_preview") then
 			current_dialog = "tween_preview"
+		elseif ui_mode == hash("geo") then
+			current_dialog = "tab_geo"
+			msg.post(UI.tab.tab_geo.path, hash("release_input_focus"))
 		else
 			current_dialog = "tab_art"
 			msg.post(UI.tab.tab_art.path, hash("release_input_focus"))
 		end
-		DIALOG.open(TAB_NAME, "dialog_colours", {allow_cancel = button == "button_colour", current_dialog = current_dialog})
+		DIALOG.open(TAB_NAME, "dialog_colours", {show_override = button == "button_colour", current_dialog = current_dialog})
 		MOD.is_dragged = false
 		MOD.camera_is_dragged = false
 	elseif button == "pick_model" then
@@ -1307,6 +1326,18 @@ function on_input(self, action_id, action)
 		end
 	end
 
+	local function blocker(node)
+		return gui.pick_node(node, action.x, action.y)
+	end
+
+	local block_input
+	if action.x then 
+		block_input = blocker(button_box) or blocker(visibility_box) or 
+		(MOD.tween_preview and (blocker(close_button) or blocker(playback_box)) or
+		(SET.show_visibility_buttons and blocker(visibility_box_buttons)) or
+		(MOD.geo_preview and (blocker(input_blocker_geo_list) or blocker(input_blocker_geo_buttons_1) or blocker(input_blocker_geo_buttons_2))))
+	end
+
 	if action_id == ACTION_SCROLL_UP then
 		if MOD.tween_preview then
 			mouse_wheel_scroll_target = mouse_wheel_scroll_target + 0.5 / MOD.total_time
@@ -1316,7 +1347,7 @@ function on_input(self, action_id, action)
 				mouse_wheel_scroll_target = 0
 			end
 			return
-		elseif gui.pick_node(current_bounding_node, action.x, action.y) then
+		elseif gui.pick_node(current_bounding_node, action.x, action.y) and not block_input then
 			MOD.cam_target_z = MOD.cam_target_z - get_speed() * SET.model_move_sensitivity / 2
 			return
 		end
@@ -1329,7 +1360,7 @@ function on_input(self, action_id, action)
 				mouse_wheel_scroll_target = 0
 			end
 			return
-		elseif gui.pick_node(current_bounding_node, action.x, action.y) then
+		elseif gui.pick_node(current_bounding_node, action.x, action.y) and not block_input then
 			MOD.cam_target_z = MOD.cam_target_z + get_speed() * SET.model_move_sensitivity / 2
 			return
 		end
@@ -1388,11 +1419,7 @@ function on_input(self, action_id, action)
 					get_current_transform()
 					MOD.timeline_dragged = true
 					return
-				elseif not (gui.pick_node(button_box, action.x, action.y) or
-				gui.pick_node(playback_box, action.x, action.y) or
-				(MOD.tween_preview and gui.pick_node(close_button, action.x, action.y) or
-				gui.pick_node(gui.get_node("visibility_box"), action.x, action.y) or
-				(SET.show_visibility_buttons and gui.pick_node(gui.get_node("visibility_box_buttons"), action.x, action.y)))) then
+				elseif not block_input then
 					MOD.is_dragged = true
 					return
 				end
@@ -1400,12 +1427,7 @@ function on_input(self, action_id, action)
 		elseif action_id == ACTION_R_CLICK and
 		not (MOD.is_dragged or MOD.camera_is_dragged or MOD.timeline_dragged) and
 		gui.pick_node(current_bounding_node, action.x, action.y) then
-			if not (gui.pick_node(button_box, action.x, action.y) or
-			gui.pick_node(playback_box, action.x, action.y) or
-			(MOD.tween_preview and gui.pick_node(close_button, action.x, action.y) or
-			gui.pick_node(gui.get_node("visibility_box"), action.x, action.y) or
-			gui.pick_node(timeline, action.x, action.y) or
-			(SET.show_visibility_buttons and gui.pick_node(gui.get_node("visibility_box_buttons"), action.x, action.y)))) then
+			if not block_input then
 				MOD.camera_is_dragged = true
 				return
 			end
@@ -1453,6 +1475,5 @@ function on_input(self, action_id, action)
 			return
 		end
 	end
-	
 	UI.on_input(TAB_NAME, action_id, action, evaluate_button, nil, not MOD.tween_preview)
 end

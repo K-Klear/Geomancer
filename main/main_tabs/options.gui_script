@@ -147,7 +147,7 @@ tab_list.tween = {buttons = {
 	{name = "tween_padding_end", char_limit = 3, validation = validation_tween_padding_end}
 }}
 tab_list.transform = {buttons = {
-	"use_default_transform_name", "add_root_transform_if_missing", "allow_tweening_base_transform", "allow_tweening_base_transform",
+	"use_default_transform_name", "add_root_transform_if_missing",
 	"allow_mesh_delete", "confirm_transform_delete"}, fields = {
 	{name = "default_transform_name", char_limit = 26, validation = validation_transform_name},
 	{name = "root_transform_default_name", char_limit = 26, validation = validation_root_transform_name}}
@@ -173,14 +173,6 @@ fields = {
 tab_list.misc = {buttons = {"bulk_sequence_sort", "force_skull_with_sequence_change", "ignore_char_limit", "confirm_degeomance", "degeomance_sequence",
 "degeomance_glitched_enemy", "degeomance_skull"}, fields = {}}
 tab_list.sound = {buttons = {"metronome_sound", "default_metronome_on"}, fields = {}, sliders = {"volume_metronome", "volume_general", "volume_music"}}
-
-local function set_checkbox(checkbox, value)
-	if value then
-		gui.set_text(gui.get_node(checkbox.."/text"), "X")
-	else
-		gui.set_text(gui.get_node(checkbox.."/text"), "")
-	end
-end
 
 local path_list = {}
 path_list.zip = "default_path_load_zip"
@@ -262,7 +254,7 @@ function init(self)
 	msg.post("#", hash("disable"))
 	-- files
 	for key, val in ipairs(tab_list.files.buttons) do
-		set_checkbox(val, SET[val])
+		UI.set_checkbox(val, SET[val])
 	end
 	gui.set_text(gui.get_node("map_preview_partition_size/text"), SET.map_preview_partition_size)
 	-- paths
@@ -280,11 +272,10 @@ function init(self)
 		gui.set_color(gui.get_node(val.."/text"), SET[val])
 	end
 	-- transform
-	set_checkbox("use_default_transform_name", SET.use_default_transform_name)
-	set_checkbox("add_root_transform_if_missing", SET.add_root_transform_if_missing)
-	set_checkbox("allow_tweening_base_transform", SET.allow_tweening_base_transform)
-	set_checkbox("allow_mesh_delete", SET.allow_mesh_delete)
-	set_checkbox("confirm_transform_delete", SET.confirm_transform_delete)
+	UI.set_checkbox("use_default_transform_name", SET.use_default_transform_name)
+	UI.set_checkbox("add_root_transform_if_missing", SET.add_root_transform_if_missing)
+	UI.set_checkbox("allow_mesh_delete", SET.allow_mesh_delete)
+	UI.set_checkbox("confirm_transform_delete", SET.confirm_transform_delete)
 	gui.set_text(gui.get_node("default_transform_name/text"), SET.default_transform_name)
 	gui.set_text(gui.get_node("root_transform_default_name/text"), SET.root_transform_default_name)
 	-- tween
@@ -294,15 +285,15 @@ function init(self)
 	gui.set_color(gui.get_node("easing_node_colour/text"), SET.easing_node_colour)
 	gui.set_color(gui.get_node("easing_node_highlight_colour/text"), SET.easing_node_highlight_colour)
 	gui.set_color(gui.get_node("easing_curve_colour/text"), SET.easing_curve_colour)
-	set_checkbox("restrict_rotations_to_360", SET.restrict_rotations_to_360)
-	set_checkbox("tween_action_type_dialog", SET.tween_action_type_dialog)
-	set_checkbox("tween_part_dialog", SET.tween_part_dialog)
-	set_checkbox("tween_extra_add_buttons", SET.tween_extra_add_buttons)
-	set_checkbox("ask_before_overwriting_tween_file", SET.ask_before_overwriting_tween_file)
-	set_checkbox("delete_empty_tweens", SET.delete_empty_tweens)
-	set_checkbox("confirm_tween_deletion", SET.confirm_tween_deletion)
-	set_checkbox("change_tween_name_with_signal", SET.change_tween_name_with_signal)
-	set_checkbox("show_tween_signal_alongside_name", SET.show_tween_signal_alongside_name)
+	UI.set_checkbox("restrict_rotations_to_360", SET.restrict_rotations_to_360)
+	UI.set_checkbox("tween_action_type_dialog", SET.tween_action_type_dialog)
+	UI.set_checkbox("tween_part_dialog", SET.tween_part_dialog)
+	UI.set_checkbox("tween_extra_add_buttons", SET.tween_extra_add_buttons)
+	UI.set_checkbox("ask_before_overwriting_tween_file", SET.ask_before_overwriting_tween_file)
+	UI.set_checkbox("delete_empty_tweens", SET.delete_empty_tweens)
+	UI.set_checkbox("confirm_tween_deletion", SET.confirm_tween_deletion)
+	UI.set_checkbox("change_tween_name_with_signal", SET.change_tween_name_with_signal)
+	UI.set_checkbox("show_tween_signal_alongside_name", SET.show_tween_signal_alongside_name)
 	if SET.default_tween_time_in_beats then
 		gui.set_text(gui.get_node("default_tween_time_in_beats/text"), "Beats")
 	else
@@ -342,30 +333,30 @@ function init(self)
 		gui.set_text(gui.get_node("default_preview_time_units/text"), "Beats")
 	end
 	-- events etc
-	set_checkbox("autodetect_sample_rate", SET.autodetect_sample_rate)
-	set_checkbox("add_opens_edit_box", SET.add_opens_edit_box)
+	UI.set_checkbox("autodetect_sample_rate", SET.autodetect_sample_rate)
+	UI.set_checkbox("add_opens_edit_box", SET.add_opens_edit_box)
 	gui.set_text(gui.get_node("default_sample_rate/text"), SET.default_sample_rate)
 	gui.set_text(gui.get_node("default_new_event_sample_offset/text"), SET.default_new_event_sample_offset)
-	set_checkbox("hide_model_count", SET.hide_model_count)
-	set_checkbox("ask_before_deleting_prop", SET.ask_before_deleting_prop)
+	UI.set_checkbox("hide_model_count", SET.hide_model_count)
+	UI.set_checkbox("ask_before_deleting_prop", SET.ask_before_deleting_prop)
 	gui.set_text(gui.get_node("mesh_flash_time/text"), SET.mesh_flash_time)
 	gui.set_text(gui.get_node("mesh_flash_frequency/text"), SET.mesh_flash_frequency)
 	gui.set_text(gui.get_node("mesh_flash_alpha/text"), G.round(SET.mesh_flash_colour.w * 100, 0))
 	local c = vmath.vector4(SET.mesh_flash_colour.x, SET.mesh_flash_colour.y, SET.mesh_flash_colour.z, 1)
 	gui.set_color(gui.get_node("mesh_flash_colour/text"), c)
-	set_checkbox("rotate_multiple_axes", SET.rotate_multiple_axes)
+	UI.set_checkbox("rotate_multiple_axes", SET.rotate_multiple_axes)
 	gui.set_text(gui.get_node("default_rotation_rounding/text"), SET.default_rotation_rounding)
 	-- misc
-	set_checkbox("bulk_sequence_sort", SET.bulk_sequence_sort)
-	set_checkbox("force_skull_with_sequence_change", SET.force_skull_with_sequence_change)
-	set_checkbox("ignore_char_limit", SET.ignore_char_limit)
-	set_checkbox("confirm_degeomance", SET.confirm_degeomance)
+	UI.set_checkbox("bulk_sequence_sort", SET.bulk_sequence_sort)
+	UI.set_checkbox("force_skull_with_sequence_change", SET.force_skull_with_sequence_change)
+	UI.set_checkbox("ignore_char_limit", SET.ignore_char_limit)
+	UI.set_checkbox("confirm_degeomance", SET.confirm_degeomance)
 	gui.set_text(gui.get_node("degeomance_sequence/text"), SET.degeomance_sequence)
 	gui.set_text(gui.get_node("degeomance_glitched_enemy/text"), internal_to_pretty[SET.degeomance_glitched_enemy])
 	gui.set_text(gui.get_node("degeomance_skull/text"), internal_to_pretty[SET.degeomance_skull])
 	-- sound
 	gui.set_text(gui.get_node("metronome_sound/text"), SND.metronome_sound_list[SET.metronome_sound].name)
-	set_checkbox("default_metronome_on", SET.default_metronome_on)
+	UI.set_checkbox("default_metronome_on", SET.default_metronome_on)
 
 	local slider_text_fn = function(val) return (val * 100).." %" end
 	UI.load_slider("volume_general", TAB_NAME, slider_text_fn, 16, 100)
@@ -477,16 +468,16 @@ local function evaluate_button(button)
 		end
 	elseif active_tab == "files" then
 		SET[button] = not SET[button]
-		set_checkbox(button, SET[button])
+		UI.set_checkbox(button, SET[button])
 	elseif active_tab == "transform" then
 		SET[button] = not SET[button]
-		set_checkbox(button, SET[button])
+		UI.set_checkbox(button, SET[button])
 	elseif active_tab == "tween" then
 		if button == "easing_node_colour" or button == "easing_node_highlight_colour" or button == "easing_curve_colour" then
 			UI.DIALOG.open(TAB_NAME, "colour_picker", {rgb = SET[button], colour_id = button})
 		elseif button == "tween_extra_add_buttons" then
 			SET[button] = not SET[button]
-			set_checkbox(button, SET[button])
+			UI.set_checkbox(button, SET[button])
 			msg.post(UI.tab.dialog_tween.path, hash("regenerate_list"))
 		elseif button == "default_tween_time_in_beats" then
 			SET[button] = not SET[button]
@@ -497,7 +488,7 @@ local function evaluate_button(button)
 			end
 		else
 			SET[button] = not SET[button]
-			set_checkbox(button, SET[button])
+			UI.set_checkbox(button, SET[button])
 		end
 	elseif active_tab == "model_viewer" then
 		if button == "model_show_grid" then
@@ -547,7 +538,7 @@ local function evaluate_button(button)
 			UI.DIALOG.open(TAB_NAME, "colour_picker", {rgb = c, colour_id = button})
 		else
 			SET[button] = not SET[button]
-			set_checkbox(button, SET[button])
+			UI.set_checkbox(button, SET[button])
 		end
 	elseif active_tab == "misc" then
 		if button == "degeomance_sequence" then
@@ -564,7 +555,7 @@ local function evaluate_button(button)
 			UI.DIALOG.open(TAB_NAME, "dialog_change_enemy_type", {hide_illegal = button, current_type = current_type})
 		else
 			SET[button] = not SET[button]
-			set_checkbox(button, SET[button])
+			UI.set_checkbox(button, SET[button])
 		end
 	elseif active_tab == "sound" then
 		if button == "metronome_sound" then
@@ -578,7 +569,7 @@ local function evaluate_button(button)
 			gui.set_text(gui.get_node("metronome_sound/text"), SND.metronome_sound_list[SET.metronome_sound].name)
 		else
 			SET[button] = not SET[button]
-			set_checkbox(button, SET[button])
+			UI.set_checkbox(button, SET[button])
 		end
 	end
 end

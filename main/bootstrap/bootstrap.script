@@ -13,6 +13,7 @@ math.randomseed(os.time())
 
 local function show_BSOD(the_crash)
 	timer.cancel(debug_timer)
+	if SET.I_am_Klear then return end
 	local current_tab = UI.current_tab
 	local safety = 20
 	repeat
@@ -105,7 +106,6 @@ local function load_old_config()
 		use_default_transform_name = {type = "boolean"},
 		root_transform_default_name = {type = "string"},
 		add_root_transform_if_missing = {type = "boolean"},
-		allow_tweening_base_transform = {type = "boolean"},
 		confirm_transform_delete = {type = "boolean"},
 		allow_mesh_delete = {type = "boolean"},
 		default_camera_rotation = {type = "number"},

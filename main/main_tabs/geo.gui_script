@@ -2,22 +2,101 @@ local MEM = require "modules.memory"
 local MOD = require "modules.models"
 local UI = require "modules.ui"
 local G = require "modules.global"
+local SET = require "modules.settings"
 local TAB_NAME = "tab_geo"
+local DIALOG_DATA
 
+local geo_list, slice_list, chunk_list, evaluate_button, selected_slice
+local show_visible = true
+local current_list
 
 function init(self)
 	gui.set_render_order(1)
-	UI.load_template({"geo_visual", "geo_collision", "delete_visual", "delete_collision"}, TAB_NAME)
+	UI.load_template({"geo_visual", "geo_collision", "delete_visual", "delete_collision", "geo_export", "geo_do_not_split",
+		"geo_switch"}, TAB_NAME)
 	msg.post("#", hash("disable"))
+
+	local geo_list_tab = {
+		{
+			type = hash("exclusive_button"),
+			node = gui.get_node("geo_exclusive/button_white"),
+			text_node = gui.get_node("geo_exclusive/text"),
+			value_fn = function(i)
+				local index = current_list[i].index
+				return index.." ("..(index * 16).." - "..(16 + index * 16)..")"
+			end,
+			template = "geo_exclusive;",
+			fn = evaluate_button,
+			tint = function(i)
+				if current_list[i].empty then
+					return vmath.vector4(0.25, 0.25, 0.25, 1)
+				elseif current_list[i].geomanced then
+					return vmath.vector4(0.5, 0.5, 1, 1)
+				else
+					return vmath.vector4(1, 1, 1, 1)
+				end
+			end,
+		},
+		item_count = 0,
+		scroll_prefix = "geo_"
+	}
+	geo_list = UI.create_list(TAB_NAME, gui.get_node("geo"), geo_list_tab)
+end
+
+local function update_geo_list()
+	slice_list, chunk_list = {}, {}
+	for i = -1, #MEM.geo_data.slices do
+		local val = MEM.geo_data.slices[i]
+		local empty
+		if (not val[1]) or not (next(val[1].triangles or {}) or next(val[2].triangles or {})) then
+			empty = true
+		end
+		table.insert(slice_list, {index = i, empty = empty, geomanced = not not val.original_size})
+	end
+	for key, val in ipairs(MEM.geo_data.chunks) do
+		local index = val.id[3]
+		chunk_list[index + 2] = chunk_list[index + 2] or {index = index, chunks = {}}
+		table.insert(chunk_list[index + 2].chunks, {index = key, index_x = val.id[1], index_y = val.id[2], empty = val.empty, geomanced = not not val.original_size})
+	end
+	for key, val in ipairs(chunk_list) do
+		local empty = true
+		local geomanced = false
+		for k, v in ipairs(val.chunks) do
+			if not v.empty then
+				empty = false
+			end
+			if v.geomanced then
+				geomanced = true
+			end
+		end
+		chunk_list[key].empty = empty
+		chunk_list[key].geomanced = geomanced
+	end
+	if show_visible then
+		current_list = slice_list
+	else
+		current_list = chunk_list
+	end
+	UI.update_list(TAB_NAME, geo_list, #current_list)
 end
 
 function on_message(self, message_id, message, sender)
 	if message_id == hash("hide") then
 		msg.post("#", hash("disable"))
 		msg.post("#", hash("release_input_focus"))
+		msg.post("/model_viewer", hash("hide"))
+		msg.post("/model_viewer", hash("hide_geo_preview"))
+		msg.post("/model_viewer", hash("stop_flashing"))
+		msg.post("/model_viewer", hash("move_geo"), {z = 0})
 	elseif message_id == hash("show") then
 		msg.post("#", hash("enable"))
 		msg.post("#", hash("acquire_input_focus"))
+		selected_slice = 0
+		UI.select_exclusive_button(TAB_NAME, geo_list, 0, false, true)
+		update_geo_list()
+		msg.post("/model_viewer", hash("show_geo_preview"))
+		msg.post("/model_viewer", hash("set_ui"), {mode = hash("geo")})
+		msg.post("/model_viewer", hash("reset_view"), {mode = hash("geo")})
 	end
 end
 
@@ -47,7 +126,150 @@ local function load_geo_data()
 	return geo_data
 end
 
-local function evaluate_button(button)
+local existing_verts, existing_normals = {}, {}
+local vert_list, normal_list, tris_list = {}, {}, {}
+local function get_tris_from_a_slice(slice_index, submesh_index, offset_verts)
+	local z_offset = 0
+	if offset_verts then
+		z_offset = (offset_verts + slice_index) * 16
+	end
+	local slice_tab = MEM.geo_data.slices[slice_index]
+	for j = 1, #slice_tab[submesh_index].triangles, 9 do
+		local vert_norm_pairs = {}
+		for k = 0, 6, 3 do
+			local new_vert = "\nv "..(-slice_tab[submesh_index].triangles[j + k]).." "..slice_tab[submesh_index].triangles[j + k + 1].." "..(slice_tab[submesh_index].triangles[j + k + 2] + z_offset)
+			if not existing_verts[new_vert] then
+				table.insert(vert_list, new_vert)
+				existing_verts[new_vert] = #vert_list
+			end
+			local new_normal = "\nvn "..(-slice_tab[submesh_index].normals_parsed[j + k]).." "..slice_tab[submesh_index].normals_parsed[j + k + 1].." "..slice_tab[submesh_index].normals_parsed[j + k + 2]
+			if not existing_normals[new_normal] then
+				table.insert(normal_list, new_normal)
+				existing_normals[new_normal] = #normal_list
+			end
+			table.insert(vert_norm_pairs, existing_verts[new_vert].."//"..existing_normals[new_normal])
+		end
+		local new_tris = "\nf "..vert_norm_pairs[1].." "..vert_norm_pairs[3].." "..vert_norm_pairs[2]
+		table.insert(tris_list, new_tris)
+	end
+end
+
+local function export_geo_split(path, map_name)
+	local new_path = path..map_name.."_geo"
+	if not lfs.mkdir(new_path) then
+		local path_index = 0
+		repeat
+			path_index = path_index + 1
+			new_path = path..map_name.."_geo("..path_index..")"
+		until lfs.mkdir(new_path) or (path_index > 999999)
+	end
+	if new_path then
+		new_path = new_path.."\\"
+		local file_count = 0
+		for slice_index = -1, #MEM.geo_data.slices do
+			local v = MEM.geo_data.slices[slice_index]
+			if v and v[1] and next(v[1].verts)then
+				local file_path = new_path..map_name.."_geo_slice_"..slice_index..".obj"
+				local f = G.safe_output(file_path)
+				if not f then return end
+				io.write("# Exported from "..map_name.." by Geomancer")
+				io.write("\no geo")
+				get_tris_from_a_slice(slice_index, 1)
+				local tris_count = #tris_list
+				get_tris_from_a_slice(slice_index, 2)
+				for key, val in ipairs(vert_list) do
+					io.write(val)
+				end
+				for key, val in ipairs(normal_list) do
+					io.write(val)
+				end
+				io.write("\no geo_complex")
+				for key, val in ipairs(tris_list) do
+					io.write(val)
+					if key == tris_count then
+						io.write("\no geo_simple")
+					end
+				end
+				existing_verts, existing_normals = {}, {}
+				vert_list, normal_list, tris_list = {}, {}, {}
+				file_count = file_count + 1
+				io.close(f)
+			end
+		end
+		G.update_navbar(file_count.." geo slices have been exported to "..new_path, true)
+	end
+end
+
+local function export_geo_full(path, map_name)
+	local new_path = path..map_name.."_geo.obj"
+	if sys.exists(new_path) then
+		local path_index = 0
+		repeat
+			path_index = path_index + 1
+			new_path = path..map_name.."_geo("..path_index..").obj"
+		until (not sys.exists(new_path)) or (path_index > 999999)
+	end
+	local f = G.safe_output(new_path)
+	if f then
+		io.write("# Exported from "..map_name.." by Geomancer")
+		io.write("\no geo")
+		for i = -1, #MEM.geo_data.slices do
+			if MEM.geo_data.slices[i][1] then
+				get_tris_from_a_slice(i, 1, 0)
+			end
+		end
+		local tris_count = #tris_list
+		for i = -1, #MEM.geo_data.slices do
+			if MEM.geo_data.slices[i][2] then
+				get_tris_from_a_slice(i, 2, 0)
+			end
+		end
+		for key, val in ipairs(vert_list) do
+			io.write(val)
+		end
+		for key, val in ipairs(normal_list) do
+			io.write(val)
+		end
+		io.write("\no geo_complex")
+		for key, val in ipairs(tris_list) do
+			io.write(val)
+			if key == tris_count then
+				io.write("\no geo_simple")
+			end
+		end
+		existing_verts, existing_normals = {}, {}
+		vert_list, normal_list, tris_list = {}, {}, {}
+		io.close(f)
+		G.update_navbar("Full geo exported as "..new_path, true)
+	end
+end
+
+local function item_selected()
+	if selected_slice == 0 then return end
+	if current_list[selected_slice].empty then
+		MOD.flash_list = {}
+	else
+		if show_visible then
+			MOD.flash_list = {current_list[selected_slice].index}
+		else
+			MOD.flash_list = {}
+			for key, val in ipairs(chunk_list[selected_slice].chunks) do
+				if not val.empty then
+					table.insert(MOD.flash_list, val.index)
+				end
+			end
+		end
+	end
+	local geo_type
+	if show_visible then
+		geo_type = hash("slices")
+	else
+		geo_type = hash("chunks")
+	end
+	msg.post("/model_viewer", hash("flash"), {geo = geo_type, visible = show_visible, z = (current_list[selected_slice].index + 1) * 16})
+end
+
+function evaluate_button(button, item)
 	if button == "geo_visual" then
 		local geo_data = load_geo_data()
 		if geo_data then
@@ -91,6 +313,48 @@ local function evaluate_button(button)
 			G.update_navbar("Removed parts from "..count.." geo chunks", true)
 		else
 			G.update_navbar("No geo collider changes found", true)
+		end
+	elseif button == "geo_export" then
+		local _, path
+		if sys.exists(SET.default_path_model_export) then
+			path = SET.default_path_model_export
+		else
+			_, path = diags.open_folder(SET.default_path_model_export)
+		end
+		if path then
+			local map_name = MEM.level_data.sceneDisplayName or "unknown_map"
+			path = path.."\\"
+			if SET.join_slices_on_export then
+				export_geo_full(path, map_name)
+			else
+				export_geo_split(path, map_name)
+			end
+		end
+	elseif button == "geo_switch" then
+		show_visible = not show_visible
+		if show_visible then
+			current_list = slice_list
+			gui.set_text(gui.get_node("geo_switch/text"), "Showing visible")
+		else
+			current_list = chunk_list
+			gui.set_text(gui.get_node("geo_switch/text"), "Showing colliders")
+		end
+		UI.update_list(TAB_NAME, geo_list, #current_list)
+		msg.post("/model_viewer", hash("switch_geo"), {visible = show_visible})
+		item_selected()
+	elseif button == "geo_do_not_split" then
+		SET.join_slices_on_export = not SET.join_slices_on_export
+		UI.set_checkbox("geo_do_not_split", SET.join_slices_on_export)
+	elseif button == geo_list then
+		selected_slice = item
+		item_selected()
+	end
+end
+
+function update()
+	if UI.current_tab == TAB_NAME then
+		for list_index in pairs(UI.tab[TAB_NAME].scrolling) do
+			UI.move_list_root(TAB_NAME, list_index, true)
 		end
 	end
 end

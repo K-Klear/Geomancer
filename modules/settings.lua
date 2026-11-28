@@ -54,7 +54,6 @@ local configurable = {
 	"default_transform_name",
 	"add_root_transform_if_missing",
 	"root_transform_default_name",
-	"allow_tweening_base_transform",
 	"allow_mesh_delete",
 	"confirm_transform_delete",
 	"restrict_rotations_to_360",
@@ -234,6 +233,10 @@ SET.delete_prop_after_geo = false
 SET.scale_prop_after_geo = false
 SET.generate_geo_for_all_instances = false
 
+SET.highlight_geomanced_geo = true
+
+SET.join_slices_on_export = false
+
 -- model viewer
 SET.run_speed_multiplier = 3.5
 
@@ -248,6 +251,26 @@ SET.custom_colour_main = vmath.vector4(0.3, 0.1, 0.2, 1)
 SET.custom_colour_fog = vmath.vector4(0.8, 0.75, 0.75, 1)
 SET.custom_colour_glow = vmath.vector4(1, 0.8, 0.6, 1)
 SET.custom_colour_enemy = vmath.vector4(0, 0, 0, 1)
+
+SET.colours_preview_override = {
+	main = SET.custom_colour_main,
+	fog = SET.custom_colour_fog,
+	glow = SET.custom_colour_glow,
+	glow_inv = SET.custom_colour_glow,
+	enemy = SET.custom_colour_enemy,
+}
+
+SET.colours_model = {
+	main = SET.custom_colour_main,
+	fog = SET.custom_colour_fog,
+	glow = SET.custom_colour_glow,
+	glow_inv = SET.custom_colour_glow,
+	enemy = SET.custom_colour_enemy,
+}
+
+SET.colour_override = false
+SET.default_colours_lobby = true
+
 SET.collider_strong_colour = vmath.vector4(1, 0, 0, 1)
 SET.collider_weak_colour = vmath.vector4(1, 1, 0, 1)
 
@@ -279,7 +302,6 @@ SET.default_transform_name = "NewTransform"
 SET.use_default_transform_name = false
 SET.add_root_transform_if_missing = true
 SET.root_transform_default_name = "Base"
-SET.allow_tweening_base_transform = false
 SET.confirm_transform_delete = true
 SET.allow_mesh_delete = false
 

@@ -14,5 +14,5 @@ void main()
 {
     gl_Position = view_proj * vec4(position.xyz, 1.0);
     var_texcoord0 = texcoord0;
-    var_boo = vec2(local_position.x / 1.0 + 0.5, local_position.y / 1.0 + 0.5);
+    var_boo = vec2(local_position.x / 1.0 + 0.5, local_position.z / 1.0 + 0.5);
 }

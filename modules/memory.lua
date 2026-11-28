@@ -461,6 +461,8 @@ function MEM.parse_slice_data(slice_tab)
 				val.meshSizes[3] = nil
 				val.meshSizes._pure_array = nil
 			end
+		else
+			slices[id_num].empty = true
 		end
 	end
 	return slices
@@ -552,10 +554,12 @@ local function parse_tween_action(script)
 	end
 end
 
+local prop_name, first_transform_name
 function MEM.parse_tween(tween_script)
 	local tween_table = {}
 	local safety = #tween_script / 3
 	local tween_working, tween_action
+	local illegal
 	repeat
 		tween_working, tween_action, tween_script = pcall(parse_tween_action, tween_script)
 		safety = safety - 1
@@ -563,10 +567,17 @@ function MEM.parse_tween(tween_script)
 			G.update_navbar("Malformed tween script has not been loaded.")
 			return
 		else
+			if prop_name and (prop_name == tween_action.part) then
+				tween_action.part = first_transform_name
+				illegal = true
+			end
 			table.insert(tween_table, tween_action)
 		end
 	until #tween_script < 1
 	if tween_working then
+		if illegal then
+			G.update_navbar("Tween on prop "..prop_name.." targets an illegal transform. It may need adjstments to work properly.")
+		end
 		return tween_table
 	end
 end
@@ -686,7 +697,10 @@ function MEM.add_metadata(model_tab)
 		end
 	end
 	transforms_to_remove = {}
+	prop_name = model_tab.key
+	first_transform_name = model_tab.object.children[1].name
 	explore_model_tree(model_tab.object, "[no name]", 1)
+	prop_name, first_transform_name = nil, nil
 	for key, val in ipairs(transforms_to_remove) do
 		for k, v in ipairs(val.parent_tab.children) do
 			if v == val.transform_tab then
@@ -872,7 +886,7 @@ function load.pw_art(data, filename)
 		for key, val in ipairs(tab.propsDictionary) do
 			if not (val.object.name == val.key) then
 				val.object.name = val.key
-				G.update_navbar("Found key/name mismatch is prop "..val.key..". It has been fixed.")
+				G.update_navbar("Found key/name mismatch in prop "..val.key..". It has been fixed.")
 			end
 			model_index_list[val.key] = key
 			if val.key == "PF_CollisionCube_02_tall" then

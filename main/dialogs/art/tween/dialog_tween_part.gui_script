@@ -60,7 +60,7 @@ function on_message(self, message_id, message, sender)
 			selected_name = transform_list[message.transform_index].name
 		end
 		for key, val in ipairs(transform_list) do
-			if (key > 1) or SET.allow_tweening_base_transform then
+			if key > 1 then
 				if not (part_names[val.name] or (val.name == "Colliders") or (val.parent_tab and val.parent_tab.name == "Colliders")) then
 					table.insert(part_list, key)
 					part_names[val.name] = true

@@ -80,11 +80,11 @@ nodes {
 nodes {
   position {
     x: -216.0
-    y: 297.0
+    y: 304.0
   }
   size {
     x: 417.0
-    y: 400.0
+    y: 450.0
   }
   type: TYPE_BOX
   texture: "UI/empty_pixel"
@@ -172,7 +172,7 @@ nodes {
 }
 nodes {
   position {
-    y: -22.0
+    y: -15.0
   }
   type: TYPE_TEMPLATE
   id: "colour_exclusive"
@@ -182,7 +182,7 @@ nodes {
 nodes {
   size {
     x: 385.0
-    y: 44.0
+    y: 30.0
   }
   type: TYPE_BOX
   texture: "UI/button_exclusive"
@@ -208,6 +208,9 @@ nodes {
   position {
     x: 5.0
   }
+  scale {
+    y: 0.75
+  }
   size {
     x: 160.0
     y: 30.0
@@ -220,6 +223,7 @@ nodes {
   parent: "colour_exclusive/button_white"
   layer: "text"
   overridden_fields: 1
+  overridden_fields: 3
   overridden_fields: 4
   overridden_fields: 8
   overridden_fields: 10
@@ -233,11 +237,11 @@ nodes {
 nodes {
   position {
     x: 5.0
-    y: -5.0
+    y: -3.0
   }
   size {
     x: 90.0
-    y: 34.0
+    y: 24.0
   }
   color {
     y: 0.0
@@ -253,11 +257,11 @@ nodes {
 nodes {
   position {
     x: 100.0
-    y: -5.0
+    y: -3.0
   }
   size {
     x: 90.0
-    y: 34.0
+    y: 24.0
   }
   color {
     x: 0.0
@@ -274,11 +278,11 @@ nodes {
 nodes {
   position {
     x: 195.0
-    y: -5.0
+    y: -3.0
   }
   size {
     x: 90.0
-    y: 34.0
+    y: 24.0
   }
   color {
     y: 0.0
@@ -294,11 +298,11 @@ nodes {
 nodes {
   position {
     x: 290.0
-    y: -5.0
+    y: -3.0
   }
   size {
     x: 90.0
-    y: 34.0
+    y: 24.0
   }
   color {
     x: 0.502
@@ -314,16 +318,15 @@ nodes {
 }
 nodes {
   position {
-    x: -245.0
-    y: -149.0
+    x: -178.0
+    y: -165.0
   }
   size {
     x: 200.0
     y: 100.0
   }
   type: TYPE_TEXT
-  text: "Custom colour set\n"
-  "Main / Fog / Glow / Enemy"
+  text: "Main      Fog     Glow   Enemy"
   font: "main_menu_button_small"
   id: "lbl_custom colour"
   pivot: PIVOT_W
@@ -333,8 +336,8 @@ nodes {
 }
 nodes {
   position {
-    x: -215.0
-    y: -217.0
+    x: -150.0
+    y: -219.0
   }
   type: TYPE_TEMPLATE
   id: "custom_colour_main"
@@ -343,21 +346,31 @@ nodes {
   template: "/templates/button_colour_single.gui"
 }
 nodes {
+  size {
+    x: 75.0
+    y: 75.0
+  }
   type: TYPE_BOX
   id: "custom_colour_main/button_white"
   parent: "custom_colour_main"
+  overridden_fields: 4
   template_node_child: true
 }
 nodes {
+  size {
+    x: 50.0
+    y: 50.0
+  }
   type: TYPE_BOX
   id: "custom_colour_main/text"
   parent: "custom_colour_main/button_white"
+  overridden_fields: 4
   template_node_child: true
 }
 nodes {
   position {
-    x: -125.0
-    y: -217.0
+    x: -50.0
+    y: -219.0
   }
   type: TYPE_TEMPLATE
   id: "custom_colour_fog"
@@ -366,21 +379,31 @@ nodes {
   template: "/templates/button_colour_single.gui"
 }
 nodes {
+  size {
+    x: 75.0
+    y: 75.0
+  }
   type: TYPE_BOX
   id: "custom_colour_fog/button_white"
   parent: "custom_colour_fog"
+  overridden_fields: 4
   template_node_child: true
 }
 nodes {
+  size {
+    x: 50.0
+    y: 50.0
+  }
   type: TYPE_BOX
   id: "custom_colour_fog/text"
   parent: "custom_colour_fog/button_white"
+  overridden_fields: 4
   template_node_child: true
 }
 nodes {
   position {
-    x: -35.0
-    y: -217.0
+    x: 50.0
+    y: -219.0
   }
   type: TYPE_TEMPLATE
   id: "custom_colour_glow"
@@ -389,21 +412,31 @@ nodes {
   template: "/templates/button_colour_single.gui"
 }
 nodes {
+  size {
+    x: 75.0
+    y: 75.0
+  }
   type: TYPE_BOX
   id: "custom_colour_glow/button_white"
   parent: "custom_colour_glow"
+  overridden_fields: 4
   template_node_child: true
 }
 nodes {
+  size {
+    x: 50.0
+    y: 50.0
+  }
   type: TYPE_BOX
   id: "custom_colour_glow/text"
   parent: "custom_colour_glow/button_white"
+  overridden_fields: 4
   template_node_child: true
 }
 nodes {
   position {
-    x: 55.0
-    y: -217.0
+    x: 150.0
+    y: -219.0
   }
   type: TYPE_TEMPLATE
   id: "custom_colour_enemy"
@@ -412,15 +445,25 @@ nodes {
   template: "/templates/button_colour_single.gui"
 }
 nodes {
+  size {
+    x: 75.0
+    y: 75.0
+  }
   type: TYPE_BOX
   id: "custom_colour_enemy/button_white"
   parent: "custom_colour_enemy"
+  overridden_fields: 4
   template_node_child: true
 }
 nodes {
+  size {
+    x: 50.0
+    y: 50.0
+  }
   type: TYPE_BOX
   id: "custom_colour_enemy/text"
   parent: "custom_colour_enemy/button_white"
+  overridden_fields: 4
   template_node_child: true
 }
 nodes {
@@ -429,7 +472,7 @@ nodes {
     y: -298.0
   }
   type: TYPE_TEMPLATE
-  id: "colour_pick_section"
+  id: "colour_reset"
   parent: "edit_box"
   template: "/templates/button_white_small.gui"
 }
@@ -439,8 +482,8 @@ nodes {
     y: 72.0
   }
   type: TYPE_BOX
-  id: "colour_pick_section/button_white"
-  parent: "colour_pick_section"
+  id: "colour_reset/button_white"
+  parent: "colour_reset"
   layer: "below"
   overridden_fields: 1
   overridden_fields: 4
@@ -449,42 +492,9 @@ nodes {
 }
 nodes {
   type: TYPE_TEXT
-  text: "Use section"
-  id: "colour_pick_section/text"
-  parent: "colour_pick_section/button_white"
-  layer: "text"
-  overridden_fields: 8
-  overridden_fields: 20
-  template_node_child: true
-}
-nodes {
-  position {
-    y: -298.0
-  }
-  type: TYPE_TEMPLATE
-  id: "colour_pick_custom"
-  parent: "edit_box"
-  template: "/templates/button_white_small.gui"
-}
-nodes {
-  size {
-    x: 160.0
-    y: 72.0
-  }
-  type: TYPE_BOX
-  id: "colour_pick_custom/button_white"
-  parent: "colour_pick_custom"
-  layer: "below"
-  overridden_fields: 1
-  overridden_fields: 4
-  overridden_fields: 20
-  template_node_child: true
-}
-nodes {
-  type: TYPE_TEXT
-  text: "Use custom"
-  id: "colour_pick_custom/text"
-  parent: "colour_pick_custom/button_white"
+  text: "Set to default"
+  id: "colour_reset/text"
+  parent: "colour_reset/button_white"
   layer: "text"
   overridden_fields: 8
   overridden_fields: 20
@@ -502,7 +512,7 @@ nodes {
 }
 nodes {
   size {
-    x: 160.0
+    x: 120.0
     y: 72.0
   }
   type: TYPE_BOX
@@ -516,12 +526,64 @@ nodes {
 }
 nodes {
   type: TYPE_TEXT
-  text: "Cancel override"
+  text: "Close"
   id: "colour_cancel/text"
   parent: "colour_cancel/button_white"
   layer: "text"
   overridden_fields: 8
   overridden_fields: 20
+  template_node_child: true
+}
+nodes {
+  position {
+    x: -44.0
+    y: -298.0
+  }
+  type: TYPE_TEMPLATE
+  id: "checkbox_override"
+  parent: "edit_box"
+  inherit_alpha: true
+  template: "/templates/button_white_checkbox.gui"
+}
+nodes {
+  type: TYPE_BOX
+  id: "checkbox_override/button_white"
+  parent: "checkbox_override"
+  overridden_fields: 3
+  template_node_child: true
+}
+nodes {
+  type: TYPE_TEXT
+  id: "checkbox_override/text"
+  parent: "checkbox_override/button_white"
+  overridden_fields: 3
+  overridden_fields: 8
+  template_node_child: true
+}
+nodes {
+  position {
+    x: 90.0
+  }
+  scale {
+    x: 0.5
+    y: 0.5
+  }
+  size {
+    x: 200.0
+    y: 100.0
+  }
+  type: TYPE_TEXT
+  text: "Override colours"
+  id: "checkbox_override/label"
+  line_break: true
+  parent: "checkbox_override/button_white"
+  overridden_fields: 1
+  overridden_fields: 3
+  overridden_fields: 4
+  overridden_fields: 8
+  overridden_fields: 14
+  overridden_fields: 17
+  overridden_fields: 18
   template_node_child: true
 }
 layers {

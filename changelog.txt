@@ -37,7 +37,7 @@ Bugs:
 	- That is to say, it needs to happen on every export, not just while degeomancing, plus it needs to be smarter
 - Meshes in model viewer tend to disappear. Related to flashing?
 - Crash when clicking transform button in tween editor while a text field is active (CANNOT REPRODUCE)
-- Had a tween fail to load from a file. No errors though. Weird.
+- Easings sometimes fail to load from metadata due to floating point math. Probably should check them as truncated numbers rather than strings.
 
 Settings to implement in options:
 - Something for timeline height in map preview
@@ -46,11 +46,14 @@ Settings to implement in options:
 
 To-do:
 - Fix the collider rendering (depth buffer?)
+	- Also obstacle fade-out. It's messy. Might be above my paygrade
 - Colliders do not despawn properly
 - Defaults are NOT chosen smartly in tween editor. The target transform keeps resetting for instance
 - Allow longer signals
 - The first tempo section gets *always* replaced? Maybe that's correct. Hmmm....
 - Ability to add props form the instances subtab
+- Changing a transform property stops the mesh from flashing
+- All the text generated when exporting map can cause important messages to be hidden under the degeomance button. See what can be done about that.
 
 Done:
 
@@ -78,8 +81,16 @@ Features:
 	- You can cycle between this, hidden and visible always in the view settings in the top right corner
 	- Transparent models (props, colliders, obstacles) sometimes render in wrong order. I'll see about fixing that later. Transparency is hard =/
 - You can now pick from colours present in the map to set the lobby colours
+- The colour dialog has been tweaked:
+	- An "Overrride colours" checkbox now controls whether to show custom colours in map preview
+		- Any changes to the colours will automatically enable override and are applied immediately
+		- The colour button is now crossed out when colours are not overriden (meaning the preview shows colours according to the map)
+	- Model preview and map preview colours now use separate values, setting colours in the art tab no longer affects preview and vice versa
+	- "Set to default" button sets the colours to user-defined colour set (or the lobby colours)
+	- Entries in the colour section list are shorter so more of them fit on the screen
 
 New shortcuts:
+- Instances in the instance list can be browsed using the left and right arrows
 
 Fixes:
 - Using tab to move between transform property fields is now guaranteed to follow the correct order
@@ -88,13 +99,21 @@ Fixes:
 - Loading a tween from a file will now correctly change the signal (and not just text box)
 - Replacing a model will now update the transform tree and tween list, which could previously cause errors
 - The model replace dialog now resets correctly when opened multiple times
+- Fixed a crash when exporting a map with a tween targetting the object itself
+	- Since it turns out this doesn't actually work on top of being buggy, I've removed the option to allow this
+		- Existing maps which do this (Hellfire, for example) will change the tween's traget to the first transform instead. possibly breaking the tween if not adjusted
 
 Bugs:
 - Fixed a crash when selecting "Tween only" from the prop list in tween preview
 - Fixed a crash when attempting to load a directory which doesn't contain valid map files
 - Fixed a crash when loading a corrupted music file
+- Fixed an issue causing multiple metronome ticks to play in quick succession under various circumstances
+- Fixed a bug preventing tweens saved to a file from loading properly
+- Grid now displays correctly again
 
 New options:
+- Removed the option to allow tweening of base transform
+- default_colours_lobby NOT IMPLEMENTED
 
 Notes:
 - See if "MEM.event_reloaded" and similar are necessary. Currently load error unloads previous data - is that a bad thing?

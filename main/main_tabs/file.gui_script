@@ -123,14 +123,23 @@ local function export_art(path)
 			local transform_list = MEM.get_transform_paths(val.object)
 			for k, v in ipairs(val.model_data.tween_list) do
 				local found_transform
+				local illegal
 				for action_key, action in ipairs(v.script) do
 					if action.part then
+						if action.part == val.key then
+							action.part = val.model_data.transform_list[2].name
+							illegal = true
+						end
 						found_transform = found_transform or action.part
 						if not (found_transform == action.part and transform_list[found_transform].unused) then
 							found_transform = nil
 							break
 						end
 					end
+				end
+				if illegal then
+					G.update_navbar("Tween "..v.name.."on prop "..val.key.." targets an illegal transform. It may not work properly.")
+					-- move this or something, it's stuck under the buttons. Or move the buttons
 				end
 				local tween_script, save_original
 				if found_transform then
@@ -1490,7 +1499,22 @@ local function cleanup_after_loading_files()
 	msg.post("/model_viewer", hash("create_beatcubes"))
 	check_geomancer_meta()
 
-	MOD.colour_override = false
+	SET.colour_override = false
+	local t = {"colours_preview_override", "colours_model"}
+	for key, val in ipairs(t) do
+		if SET.default_colours_lobby and MEM.level_data then
+			SET[val].main = COL.str_to_colour(MEM.level_data.customMainMenuColor.Main)
+			SET[val].fog = COL.str_to_colour(MEM.level_data.customMainMenuColor.Fog)
+			SET[val].glow = COL.str_to_colour(MEM.level_data.customMainMenuColor.Glow)
+			SET[val].enemy = COL.str_to_colour(MEM.level_data.customMainMenuColor.Enemies)
+		else
+			SET[val].main = SET.custom_colour_main
+			SET[val].fog = SET.custom_colour_fog
+			SET[val].glow = SET.custom_colour_glow
+			SET[val].enemy = SET.custom_colour_enemy
+		end
+	end
+	
 
 	if MEM.level_data.sceneDisplayName then
 		G.update_navbar("Loaded scene: "..MEM.level_data.sceneDisplayName)
@@ -1763,152 +1787,11 @@ local function unload_all()
 	msg.post("/navbar#navbar", hash("update_tabs"))
 end
 
-local function klear_export_geo(slice_tab)
-	local path = SET.default_path_model_export.."\\geo\\slice_"..slice_tab[1].id..".obj"
-	local f = G.safe_output(path)
-	if f then
-		io.write("# Exported from [mapname] by Geomancer")
-		io.write("\no slice_"..slice_tab[1].id)
-		local offset_v, offset_n = 1, 1
-
-		for k, v in ipairs(slice_tab[1].verts_parsed) do
-			io.write("\nv "..(-v[1]).." "..v[2].." "..v[3])
-		end
-		for k, v in ipairs(slice_tab[1].normals_parsed) do
-			local mod = k % 3
-			if mod == 1 then
-				io.write("\nvn ")
-			end
-			io.write(v.." ")
-		end
-		for k, v in ipairs(slice_tab[2].normals_parsed) do
-			local mod = k % 3
-			if mod == 1 then
-				io.write("\nvn ")
-			end
-			io.write(v.." ")
-		end
-		io.write("\no geo_complex")
-		local first_mesh_size = #slice_tab[1].triangles / 3
-		for i = 1, first_mesh_size do
-			local v = slice_tab[1].tris[i]
-			local mod = i % 3
-			if mod == 1 then
-				io.write("\nf ")
-			end
-			local i = v + offset_v
-			local i_n = v + offset_n
-			io.write(i.."//"..i_n.." ")
-		end
-		--offset_v = offset_v + first_mesh_size
-		--offset_n = offset_n + first_mesh_size
-		io.write("\no geo_simple")
-		for i = first_mesh_size + 1, #slice_tab[2].tris do
-			local v = slice_tab[2].tris[i]
-			local mod = i % 3
-			if mod == 1 then
-				io.write("\nf ")
-			end
-			local i = v + offset_v
-			local i_n = v + offset_n
-			io.write(i.."//"..i_n.." ")
-		end
-		io.close(f)
-	end
-end
-
-local function klear_export_geo_full()
-	local path = SET.default_path_model_export.."\\geo\\the_fall_geo.obj"
-	local f = G.safe_output(path)
-	if f then
-		local vert_count = {}
-		local normal_count = {}
-		io.write("# Exported from The Fall by Geomancer")
-		io.write("\no the_fall")
-		for i = -1, 999 do
-			local slice_tab = MEM.geo_data.slices[i]
-			if (not slice_tab) or (not slice_tab[1]) then break end
-			for k, v in ipairs(slice_tab[1].verts_parsed) do
-				io.write("\nv "..(-v[1]).." "..v[2].." "..(v[3] + i * 16))
-			end
-			vert_count[i] = #slice_tab[1].verts_parsed
-		end
-		for i = -1, 999 do
-			local slice_tab = MEM.geo_data.slices[i]
-			if (not slice_tab) or (not slice_tab[1]) then break end
-			for k, v in ipairs(slice_tab[1].normals_parsed) do
-				local mod = k % 3
-				if mod == 1 then
-					io.write("\nvn ")
-				end
-				io.write(v.." ")
-			end
-			for k, v in ipairs(slice_tab[2].normals_parsed) do
-				local mod = k % 3
-				if mod == 1 then
-					io.write("\nvn ")
-				end
-				io.write(v.." ")
-			end
-			normal_count[i] = #slice_tab[1].normals_parsed + #slice_tab[2].normals_parsed
-		end
-		
-		local offset_v, offset_n = 1, 1
-		io.write("\no geo_complex")
-		for i = -1, 999 do
-			local slice_tab = MEM.geo_data.slices[i]
-			if (not slice_tab) or (not slice_tab[1]) then break end
-			local first_mesh_size = #slice_tab[1].triangles / 3
-			for k = 1, first_mesh_size do
-				local v = slice_tab[1].tris[k]
-				local mod = k % 3
-				if mod == 1 then
-					io.write("\nf ")
-				end
-				local index = v + offset_v
-				local index_n = 1--v + offset_n
-				io.write(index.."//"..index_n.." ")
-			end
-			offset_v = offset_v + vert_count[i]
-			offset_n = offset_n + normal_count[i]
-		end
-
-		offset_v, offset_n = 1, 1
-		io.write("\no geo_simple")
-		for i = -1, 999 do
-			local slice_tab = MEM.geo_data.slices[i]
-			if (not slice_tab) or (not slice_tab[1]) then break end
-			local first_mesh_size = #slice_tab[1].triangles / 3
-			for k = first_mesh_size + 1, #slice_tab[2].tris do
-				local v = slice_tab[2].tris[k]
-				local mod = k % 3
-				if mod == 1 then
-					io.write("\nf ")
-				end
-				local index = v + offset_v
-				local index_n = 1--v + offset_n
-				io.write(index.."//"..index_n.." ")
-			end
-			offset_v = offset_v + vert_count[i]
-			offset_n = offset_n + normal_count[i]
-		end
-		io.close(f)
-	end
-end
-
 local function evaluate_button(button)
 	if button == "exit" then
 		os.exit(1)
 	elseif button == "klear_button" then
-		print(button.I.made.it.the.fuck.up)
-		--klear_export_geo_full()
-		if true then return end
-		for key, val in pairs(MEM.geo_data.slices) do
-			if val[1] then
-				klear_export_geo(val)
-			end
-		end
-		--G.update_navbar("This button doesn't currently do anything. Also you are not Klear. Stop pretending.", true)
+		G.update_navbar("This button doesn't currently do anything. Also you are not Klear. Stop pretending.", true)
 	elseif button == "map_preview" then
 		if MEM.art_data.table then
 			msg.post("#", hash("disable"))

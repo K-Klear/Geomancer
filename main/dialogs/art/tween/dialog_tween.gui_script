@@ -594,7 +594,19 @@ function evaluate_button(button, item)
 			if f then
 				local tween_data = G.safe_decode(f:read("*a"), "saved tween")
 				if tween_data then
+					
 					local tween_table = tween_data.actions or tween_data
+					local string_keys = {}
+					for key, val in pairs(tween_table) do
+						if (type(key) == "string") and (type(val) == "table") then
+							table.insert(string_keys, key)
+						end
+					end
+					for k, key in ipairs(string_keys) do
+						tween_table[tonumber(key)] = tween_table[key]
+						tween_table[key] = nil
+					end
+
 					tween_table.signal = tween_data.signal or tween_tab.signal
 					gui.set_text(gui.get_node("tween_signal/text"), tween_table.signal)
 					tween_tab.script = tween_table
@@ -691,10 +703,7 @@ function evaluate_button(button, item)
 			else
 				current_index = current_index + 1
 				if current_index > #transform_list then
-					current_index = 1
-					if not SET.allow_tweening_base_transform then
-						current_index = 2
-					end
+					current_index = 2
 				end
 				tween_actions[item].part = transform_list[current_index].name
 				UI.update_list(DIALOG_NAME, action_list)

@@ -1,4 +1,3 @@
-script: ""
 textures {
   name: "UI"
   texture: "/assets/gfx/UI.atlas"
@@ -91,6 +90,18 @@ nodes {
   parent: "text"
   layer: "text"
   size_mode: SIZE_MODE_AUTO
+}
+nodes {
+  size {
+    x: 30.0
+    y: 30.0
+  }
+  type: TYPE_BOX
+  texture: "UI/button_no_colour_override"
+  id: "override"
+  parent: "text"
+  layer: "text"
+  inherit_alpha: true
 }
 layers {
   name: "below"

@@ -145,7 +145,7 @@ local function create_state()
 end
 
 function init(self)
-    self.predicates = create_predicates("tile", "gui", "text", "particle", "model", "model_transparent", "model_flash", "transform")
+    self.predicates = create_predicates("tile", "gui", "text", "model", "model_transparent", "model_flash", "transform", "grid_overdraw")
 
     -- default is stretch projection. copy from builtins and change for different projection
     -- or send a message to the render script to change projection:
@@ -201,15 +201,26 @@ function update(self)
 
     render.set_depth_mask(false)
 
-    render.set_blend_func(graphics.BLEND_FACTOR_ONE_MINUS_CONSTANT_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
-    render.draw(predicates.model_transparent)--, camera_world.frustum)
-    render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 
+    render.set_blend_func(graphics.BLEND_FACTOR_ONE_MINUS_CONSTANT_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+
+    render.draw(predicates.model_transparent)--, camera_world.frustum)
+    
     render.disable_state(graphics.STATE_DEPTH_TEST)
+    render.draw(predicates.grid_overdraw)
+
+    render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+    
+
     
     render.draw(predicates.model_flash)--, camera_world.frustum)
     
+
+    
     render.clear({[graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
+
+
+    
     --render.enable_state(graphics.STATE_DEPTH_TEST)
     render.draw(predicates.transform)
     render.disable_state(graphics.STATE_DEPTH_TEST)

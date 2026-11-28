@@ -470,6 +470,12 @@ nodes {
   template_node_child: true
 }
 nodes {
+  type: TYPE_BOX
+  id: "button_colour_model/override"
+  parent: "button_colour_model/text"
+  template_node_child: true
+}
+nodes {
   position {
     x: 40.0
     y: 40.0
@@ -1497,6 +1503,12 @@ nodes {
   template_node_child: true
 }
 nodes {
+  type: TYPE_BOX
+  id: "button_colour/override"
+  parent: "button_colour/text"
+  template_node_child: true
+}
+nodes {
   position {
     x: -84.0
     y: -84.0
@@ -1764,6 +1776,58 @@ nodes {
   overridden_fields: 8
   overridden_fields: 18
   template_node_child: true
+}
+nodes {
+  position {
+    x: 20.0
+    y: 830.0
+  }
+  size {
+    x: 352.0
+    y: 690.0
+  }
+  type: TYPE_BOX
+  id: "input_blocker_geo_list"
+  pivot: PIVOT_NW
+  inherit_alpha: true
+  size_mode: SIZE_MODE_AUTO
+  visible: false
+}
+nodes {
+  position {
+    x: 931.0
+    y: 802.0
+  }
+  scale {
+    x: 0.897312
+    y: 0.839298
+  }
+  size {
+    x: 352.0
+    y: 690.0
+  }
+  type: TYPE_BOX
+  id: "input_blocker_geo_buttons_1"
+  pivot: PIVOT_NW
+  inherit_alpha: true
+  size_mode: SIZE_MODE_AUTO
+  visible: false
+}
+nodes {
+  position {
+    x: 418.0
+    y: 816.0
+  }
+  size {
+    x: 380.0
+    y: 144.0
+  }
+  type: TYPE_BOX
+  id: "input_blocker_geo_buttons_2"
+  pivot: PIVOT_NW
+  inherit_alpha: true
+  size_mode: SIZE_MODE_AUTO
+  visible: false
 }
 layers {
   name: "timeline"

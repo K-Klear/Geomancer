@@ -2862,52 +2862,6 @@ nodes {
 nodes {
   position {
     x: 702.0
-    y: 510.0
-  }
-  type: TYPE_TEMPLATE
-  id: "allow_tweening_base_transform"
-  parent: "panel_transform"
-  inherit_alpha: true
-  template: "/templates/button_white_checkbox.gui"
-}
-nodes {
-  type: TYPE_BOX
-  id: "allow_tweening_base_transform/button_white"
-  parent: "allow_tweening_base_transform"
-  slice9 {
-    x: 30.0
-    y: 30.0
-    z: 30.0
-    w: 30.0
-  }
-  overridden_fields: 22
-  template_node_child: true
-}
-nodes {
-  type: TYPE_TEXT
-  id: "allow_tweening_base_transform/text"
-  parent: "allow_tweening_base_transform/button_white"
-  overridden_fields: 3
-  template_node_child: true
-}
-nodes {
-  scale {
-    x: 2.0
-    y: 2.0
-  }
-  type: TYPE_TEXT
-  text: "Allow tweening of root transform"
-  font: "main_menu_button_small"
-  id: "allow_tweening_base_transform/label"
-  parent: "allow_tweening_base_transform/button_white"
-  overridden_fields: 3
-  overridden_fields: 8
-  overridden_fields: 10
-  template_node_child: true
-}
-nodes {
-  position {
-    x: 702.0
     y: 449.0
   }
   type: TYPE_TEMPLATE
@@ -2992,7 +2946,7 @@ nodes {
     y: 100.0
   }
   type: TYPE_TEXT
-  text: "Show confirmation dialog before deleting a transform"
+  text: "Show a confirmation dialog before deleting a transform"
   font: "main_menu_button_small"
   id: "confirm_transform_delete/label"
   line_break: true

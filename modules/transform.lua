@@ -263,17 +263,6 @@ local function find_transform_name()
 	return SET.default_transform_name
 end
 
-local function close_cleanup()
-	msg.post("/model_viewer", hash("stop_flashing"))
-	model_index = nil
-	transform_list = nil
-	MOD.visible_transform = nil
-	msg.post("/art#tab_art", hash("check_tweens"))
-	UI.update_list(TAB_NAME, list, 0)
-	SET.show_single_transform = false
-	msg.post("/model_viewer", hash("update_transform_button"))
-end
-
 function TRANS.add_transform(name, transform_index, add_as_parent)
 	transform_index = transform_index or selected_transform
 	local final_message = "Transform added"

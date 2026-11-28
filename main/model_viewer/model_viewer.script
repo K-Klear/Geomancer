@@ -157,14 +157,67 @@ function init(self)
 	fill_material_list(self)
 end
 
-local flash_timer, flash_on, flash_off
+local flash_timer, flash_on, flash_off, flash_geo
 local flash_list = {}
 
-function flash_off()
+local function tint_geo_default()
+	if flash_geo == hash("slices") then
+		for key, val in ipairs(flash_list) do
+			if MEM.geo_data.slices[val][1].url then
+				go.set(MEM.geo_data.slices[val][1].url, "tint1", vmath.vector4(SET.colours_model.main))
+				go.set(MEM.geo_data.slices[val][1].url, "tint2", vmath.vector4(SET.colours_model.main))
+			end
+			if MEM.geo_data.slices[val][2].url then
+				go.set(MEM.geo_data.slices[val][2].url, "tint1", vmath.vector4(SET.colours_model.main))
+				go.set(MEM.geo_data.slices[val][2].url, "tint2", vmath.vector4(SET.colours_model.main))
+			end
+		end
+	else
+		for key, val in ipairs(flash_list) do
+			for k, v in ipairs(MEM.geo_data.chunks[val].geo_preview_meshes) do
+				if v.geomanced and SET.highlight_geomanced_geo then
+					go.set(v.url, "tint1", vmath.vector4(0, 0, 1, 1))
+					go.set(v.url, "tint2", vmath.vector4(0, 0, 1, 1))
+				else
+					go.set(v.url, "tint1", vmath.vector4(SET.colours_model.main))
+					go.set(v.url, "tint2", vmath.vector4(SET.colours_model.main))
+				end
+			end
+		end
+	end
+end
+
+local function tint_geo_flash()
+	if flash_geo == hash("slices") then
+		for key, val in ipairs(flash_list) do
+			if MEM.geo_data.slices[val][1].url then
+				go.set(MEM.geo_data.slices[val][1].url, "tint1", SET.collider_strong_colour)
+				go.set(MEM.geo_data.slices[val][1].url, "tint2", SET.collider_strong_colour)
+			end
+			if MEM.geo_data.slices[val][2].url then
+				go.set(MEM.geo_data.slices[val][2].url, "tint1", SET.collider_strong_colour)
+				go.set(MEM.geo_data.slices[val][2].url, "tint2", SET.collider_strong_colour)
+			end
+		end
+	else
+		for key, val in ipairs(flash_list) do
+			for k, v in ipairs(MEM.geo_data.chunks[val].geo_preview_meshes) do
+				go.set(v.url, "tint1", SET.collider_strong_colour)
+				go.set(v.url, "tint2", SET.collider_strong_colour)
+			end
+		end
+	end
+end
+
+function flash_off(self)
 	if SET.mesh_flash_frequency > 0 then
-		for key, val in pairs(flash_list) do
-			msg.post(preview_model[val].url, hash("enable"))
-			msg.post(preview_model_flash[val].url, hash("disable"))
+		if flash_geo then
+			tint_geo_default()
+		else
+			for key, val in pairs(flash_list) do
+				msg.post(preview_model[val].url, hash("enable"))
+				msg.post(preview_model_flash[val].url, hash("disable"))
+			end
 		end
 		if flash_timer then
 			timer.cancel(flash_timer)
@@ -173,19 +226,23 @@ function flash_off()
 	end
 end
 
-function flash_on()
+function flash_on(self)
 	if flash_timer then
 		timer.cancel(flash_timer)
 	end
 	if SET.mesh_flash_time == 0 then return end
-	for key, val in ipairs(flash_list) do
-		msg.post(preview_model[val].url, hash("disable"))
-		msg.post(preview_model_flash[val].url, hash("enable"))
+	if flash_geo then
+		tint_geo_flash()
+	else
+		for key, val in ipairs(flash_list) do
+			msg.post(preview_model[val].url, hash("disable"))
+			msg.post(preview_model_flash[val].url, hash("enable"))
+		end
 	end
 	flash_timer = timer.delay(SET.mesh_flash_time, false, flash_off)
 end
 
-local function stop_flash()
+local function stop_flash(self)
 	if flash_timer then
 		timer.cancel(flash_timer)
 		flash_timer = nil
@@ -195,21 +252,50 @@ local function stop_flash()
 			msg.post(preview_model[val].url, hash("enable"))
 			msg.post(preview_model_flash[val].url, hash("disable"))
 		end
+	elseif flash_geo then
+		tint_geo_default()
 	end
 	flash_list = {}
 end
 
-local function flash(list)
+local function flash(self, list)
 	MOD.flash_list = list
-	stop_flash()
-	if MOD.flash_list[1] and preview_model[1] then
-		for key, val in ipairs(MOD.flash_list) do
-			msg.post(preview_model[val].url, hash("disable"))
-			msg.post(preview_model_flash[val].url, hash("enable"))
-			table.insert(flash_list, val)
+	stop_flash(self)
+	if next(MOD.flash_list) then
+		if preview_model[1] then
+			flash_geo = false
+			for key, val in ipairs(MOD.flash_list) do
+				msg.post(preview_model[val].url, hash("disable"))
+				msg.post(preview_model_flash[val].url, hash("enable"))
+				table.insert(flash_list, val)
+			end
+			MOD.flash_list = {}
+			flash_on(self)
+		elseif flash_geo then
+			if flash_geo == hash("slices") then
+				for key, val in ipairs(MOD.flash_list) do
+					if MEM.geo_data.slices[val][1].url then
+						go.set(MEM.geo_data.slices[val][1].url, "tint1", SET.collider_strong_colour)
+						go.set(MEM.geo_data.slices[val][1].url, "tint2", SET.collider_strong_colour)
+					end
+					if MEM.geo_data.slices[val][2].url then
+						go.set(MEM.geo_data.slices[val][2].url, "tint1", SET.collider_strong_colour)
+						go.set(MEM.geo_data.slices[val][2].url, "tint2", SET.collider_strong_colour)
+					end
+					table.insert(flash_list, val)
+				end
+			else
+				for key, val in ipairs(MOD.flash_list) do
+					for k, v in ipairs(MEM.geo_data.chunks[val].geo_preview_meshes) do
+						go.set(v.url, "tint1", SET.collider_strong_colour)
+						go.set(v.url, "tint2", SET.collider_strong_colour)
+					end
+					table.insert(flash_list, val)
+				end
+			end
+			MOD.flash_list = {}
+			flash_on(self)
 		end
-		MOD.flash_list = {}
-		flash_on()
 	end
 end
 
@@ -230,7 +316,7 @@ local function create_chunk_model(self, chunk_tab)
 	MOD.buffer_resource_used(chunk_tab.buffer_resource)
 
 	go.set_position(vmath.vector3(16 * chunk_tab.id[1], 16 * chunk_tab.id[2], 16 * chunk_tab.id[3]), new_mesh)
-	return new_mesh
+	return new_mesh, _url
 end
 
 local function create_slice_model(self, slice_tab, complex)
@@ -250,7 +336,6 @@ local function create_slice_model(self, slice_tab, complex)
 		go.set(_url, "material", self.shader_geo_simple)
 	end
 	MOD.buffer_resource_used(slice_tab.buffer_resource)
-
 	go.set_position(vmath.vector3(0, 0, 16 * slice_tab.id), new_mesh)
 	return new_mesh, _url
 end
@@ -373,106 +458,121 @@ local function create_prop(self, prop_tab, mesh_flash, create_transform_models)
 end
 
 local function apply_colours_model()
-	c1.main = MOD.colour_override_main or SET.custom_colour_main
-	c2.main = MOD.colour_override_main or SET.custom_colour_main
-	c1.fog = MOD.colour_override_fog or SET.custom_colour_fog
-	c2.fog = MOD.colour_override_fog or SET.custom_colour_fog
-	c1.glow = MOD.colour_override_glow or SET.custom_colour_glow
-	c2.glow = MOD.colour_override_glow or SET.custom_colour_glow
-	c1.enemy = MOD.colour_override_enemy or SET.custom_colour_enemy
-	c2.enemy = MOD.colour_override_enemy or SET.custom_colour_enemy
-	local h, s, v = COL.rgb_to_hsv(MOD.colour_override_glow or SET.custom_colour_glow)
+	local h, s, v = COL.rgb_to_hsv(SET.colours_model.glow)
 	h = (h - 0.5) % 1
 	local glow_inv = COL.hsv_to_rgb(h, s, v)
-	c1.glow_inv = glow_inv
-	c2.glow_inv = glow_inv
+	SET.colours_model.glow_inv = glow_inv
 	for key, val in ipairs(preview_model) do
 		if val.colour then
-			go.set(val.url, "tint1", c1[val.colour])
-			go.set(val.url, "tint2", c2[val.colour])
+			go.set(val.url, "tint1", SET.colours_model[val.colour])
+			go.set(val.url, "tint2", SET.colours_model[val.colour])
 			if val.fog then
 				if SET.hide_fog then
 					go.set(val.url, "fog2.w", 0)
 				else
-					go.set(val.url, "fog1", c1.fog)
-					go.set(val.url, "fog2", c2.fog)
+					go.set(val.url, "fog1", SET.colours_model.fog)
+					go.set(val.url, "fog2", SET.colours_model.fog)
 				end
 			end
 			if val.extra_glow then
-				go.set(val.url, "glow1", c1.glow)
-				go.set(val.url, "glow2", c2.glow)
+				go.set(val.url, "glow1", SET.colours_model.glow)
+				go.set(val.url, "glow2", SET.colours_model.glow)
 			end
 		end
 	end
-	go.set("/fog#fog", "tint1", c1.fog)
-	go.set("/fog#fog", "tint2", c2.fog)
+	go.set("/fog#fog", "tint1", SET.colours_model.fog)
+	go.set("/fog#fog", "tint2", SET.colours_model.fog)
+	
+	for key, val in pairs(MEM.geo_data.slices) do
+		for mesh_index, mesh_tab in ipairs(val) do
+			if mesh_tab.url then
+				go.set(mesh_tab.url, "tint1", SET.colours_model.main)
+				go.set(mesh_tab.url, "tint2", SET.colours_model.main)
+				if SET.hide_fog then
+					go.set(mesh_tab.url, "fog2.w", 0)
+				else
+					go.set(mesh_tab.url, "fog1", SET.colours_model.fog)
+					go.set(mesh_tab.url, "fog2", SET.colours_model.fog)
+				end
+			end
+		end
+	end
+	for key, val in pairs(MEM.geo_data.chunks) do
+		for k, v in ipairs(val.geo_preview_meshes or {}) do
+			if v.geomanced and SET.highlight_geomanced_geo then
+				go.set(v.url, "tint1", vmath.vector4(0, 0, 1, 1))
+				go.set(v.url, "tint2", vmath.vector4(0, 0, 1, 1))
+			else
+				go.set(v.url, "tint1", SET.colours_model.main)
+				go.set(v.url, "tint2", SET.colours_model.main)
+			end
+			if SET.hide_fog then
+				go.set(v.url, "fog2.w", 0)
+			else
+				go.set(v.url, "fog1", SET.colours_model.fog)
+				go.set(v.url, "fog2", SET.colours_model.fog)
+			end
+		end
+	end
 end
 
 local function override_colour()
-	c1.main = MOD.colour_override_main
-	c2.main = MOD.colour_override_main
-	c1.fog = MOD.colour_override_fog
-	c2.fog = MOD.colour_override_fog
-	c1.glow = MOD.colour_override_glow
-	c2.glow = MOD.colour_override_glow
-	c1.enemy = MOD.colour_override_enemy
-	c2.enemy = MOD.colour_override_enemy
 	for _key in pairs(MOD.culling_ranges.visible_obstacles) do
-		go.set(_key.url, "tint1", c1.main)
-		go.set(_key.url, "tint2", c2.main)
+		go.set(_key.url, "tint1", SET.colours_preview_override.main)
+		go.set(_key.url, "tint2", SET.colours_preview_override.main)
 		if SET.hide_fog then
 			go.set(_key.url, "fog2.w", 0)
 		else
-			go.set(_key.url, "fog1", c1.fog)
-			go.set(_key.url, "fog2", c2.fog)
+			go.set(_key.url, "fog1", SET.colours_preview_override.fog)
+			go.set(_key.url, "fog2", SET.colours_preview_override.fog)
 		end
 	end
 	for _key in pairs(MOD.culling_ranges.visible_slices) do
-		go.set(_key.url, "tint1", c1.main)
-		go.set(_key.url, "tint2", c2.main)
+		go.set(_key.url, "tint1", SET.colours_preview_override.main)
+		go.set(_key.url, "tint2", SET.colours_preview_override.main)
 		if SET.hide_fog then
 			go.set(_key.url, "fog2.w", 0)
 		else
-			go.set(_key.url, "fog1", c1.fog)
-			go.set(_key.url, "fog2", c2.fog)
+			go.set(_key.url, "fog1", SET.colours_preview_override.fog)
+			go.set(_key.url, "fog2", SET.colours_preview_override.fog)
 		end
 	end
 	for _key in pairs(MOD.culling_ranges.visible_props) do
 		for k, v in ipairs(_key.models) do
 			if v.colour then
-				go.set(v.url, "tint1", c1[v.colour])
-				go.set(v.url, "tint2", c2[v.colour])
+				go.set(v.url, "tint1", SET.colours_preview_override[v.colour])
+				go.set(v.url, "tint2", SET.colours_preview_override[v.colour])
 				if v.fog then
 					if SET.hide_fog then
 						go.set(v.url, "fog2.w", 0)
 					else
-						go.set(v.url, "fog1", c1.fog)
-						go.set(v.url, "fog2", c2.fog)
+						go.set(v.url, "fog1", SET.colours_preview_override.fog)
+						go.set(v.url, "fog2", SET.colours_preview_override.fog)
 					end
 				end
 				if v.extra_glow then
-					go.set(v.url, "glow1", c1.glow)
-					go.set(v.url, "glow2", c2.glow)
+					go.set(v.url, "glow1", SET.colours_preview_override.glow)
+					go.set(v.url, "glow2", SET.colours_preview_override.glow)
 				end
 			end
 		end
 	end
 	for k, v in ipairs(beatcubes) do
-		go.set(v.model_url, "tint1", c1.glow)
-		go.set(v.model_url, "tint2", c2.glow)
+		go.set(v.model_url, "tint1", SET.colours_preview_override.glow)
+		go.set(v.model_url, "tint2", SET.colours_preview_override.glow)
 		if SET.hide_fog then
 			go.set(v.model_url, "fog2.w", 0)
 		else
-			go.set(v.model_url, "fog1", c1.fog)
-			go.set(v.model_url, "fog2", c2.fog)
+			go.set(v.model_url, "fog1", SET.colours_preview_override.fog)
+			go.set(v.model_url, "fog2", SET.colours_preview_override.fog)
 		end
 	end
-	go.set("/fog#fog", "tint1", c1.fog)
-	go.set("/fog#fog", "tint2", c2.fog)
+	go.set("/fog#fog", "tint1", SET.colours_preview_override.fog)
+	go.set("/fog#fog", "tint2", SET.colours_preview_override.fog)
 end
 
 local function apply_colour_section(colour_key, t)
-	if MOD.colour_override then return end
+	if SET.colour_override then return end
 	local val = MEM.art_data.colour_list[colour_key]
 	current_colour = colour_key
 	colour_transition = 1 - ((t - val.time) / val.duration)
@@ -603,7 +703,7 @@ local function reset_view(mode)
 	MOD.cam_target_y = 0
 	MOD.cam_target_z = 0
 	MOD.cam_zoom = 8
-	if mode == hash("model") then
+	if mode == hash("model") or mode == hash("geo") then
 		CAMERA_POSITION = vmath.vector3(0, 0, 0)
 		go.set_position(vmath.vector3(0, 0, 0), CAMERA_TARGET)
 		MOD.target_y = -25
@@ -990,6 +1090,7 @@ function update(self, dt)
 				end
 
 				if MOD.playback and SET.metronome_on and ((all_beats[beat_index] or math.huge) < (t + SND.metronome_sound_list[SET.metronome_sound].offset)) then
+					print(#all_beats, beat_index, all_beats[beat_index])
 					SND.metronome_tick()
 					beat_index = beat_index + 1
 				end
@@ -1130,8 +1231,8 @@ function update(self, dt)
 	end
 end
 
-local function delete_static()
-	stop_flash()
+local function delete_static(self)
+	stop_flash(self)
 	for key, val in ipairs(static_meshes) do
 		go.delete(val.mesh)
 		if val.buffer_resource then
@@ -1179,8 +1280,8 @@ local function delete_geo()
 end
 
 local function delete_model(self)
-	stop_flash()
-	delete_static()
+	stop_flash(self)
+	delete_static(self)
 	delete_geo()
 	for key, val in ipairs(created_transforms) do
 		go.delete(val)
@@ -1230,7 +1331,7 @@ local function show_model(self, model_index, no_flash, keep_camera)
 			for key, val in ipairs(MOD.vacuum_signal_tabs) do
 				val.transforms = preview_model_transforms
 			end
-			stop_flash()
+			stop_flash(self)
 			no_flash = true
 			reset_view(hash("preview"))
 		end
@@ -1239,9 +1340,9 @@ local function show_model(self, model_index, no_flash, keep_camera)
 			reset_view(hash("model"))
 		end
 		if not no_flash then
-			flash({1})
+			flash(self, {1})
 		elseif MOD.flash_list then
-			flash(MOD.flash_list)
+			flash(self, MOD.flash_list)
 		end
 		show_transforms()
 	end)
@@ -1279,7 +1380,11 @@ local function hide_fog()
 	else
 		msg.post("/fog#fog", hash("enable"))
 	end
-	get_current_colour(MOD.preview_start + MOD.total_time * MOD.scrubber_progress)
+	if SET.colour_override then
+		override_colour()
+	else
+		get_current_colour(MOD.preview_start + MOD.total_time * MOD.scrubber_progress)
+	end
 end
 
 local function hide_obstacles(self)
@@ -1478,25 +1583,30 @@ local function get_all_beats()
 			beat_active = true
 		elseif val.type == hash("tempo_section") then
 			local beat_time = val.time
-			local next_event = key + 1
 			repeat
 				if beat_active then
 					table.insert(all_beats, beat_time)
 				end
 				beat_time = beat_time + val.spb
-				if beat_time > MEM.event_track[next_event].time then
-					local next_type = MEM.event_track[next_event].type
-					if not next_type then
-						all_done = true
-						break
-					elseif next_type == NOBEAT_START then
-						beat_active = false
-					elseif next_type == NOBEAT_END then
-						beat_active = true
-					elseif next_type == hash("tempo_section") then
-						break
+				local function get_next_event(next_event)
+					if beat_time > MEM.event_track[next_event].time then
+						local next_type = MEM.event_track[next_event].type
+						if not next_type then
+							all_done = true
+							return true
+						elseif next_type == NOBEAT_START then
+							beat_active = false
+							return get_next_event(next_event + 1)
+						elseif next_type == NOBEAT_END then
+							beat_active = true
+							return get_next_event(next_event + 1)
+						elseif next_type == hash("tempo_section") then
+							return true
+						end
 					end
-					next_event = next_event + 1
+				end
+				if get_next_event(key + 1) then
+					break
 				end
 			until beat_time > song_lenght
 			if all_done then break end
@@ -1524,9 +1634,109 @@ local function prepare_preview(self)
 	previous_culling_range, MOD.previous_colour = nil, nil
 
 	reset_view(hash("preview"))
+	if SET.colour_override then
+		MOD.previous_colour = nil
+		override_colour()
+	end
 	if MOD.stationary and (not MOD.vacuum_preview) then
 		get_current_colour(MOD.preview_start)
 		show_culling_range(self, 0)
+	end
+end
+
+local function switch_geo_view(visible)
+	for key, val in pairs(MEM.geo_data.slices) do
+		for mesh_index, mesh_tab in ipairs(val) do
+			if mesh_tab.url then
+				if visible then
+					msg.post(mesh_tab.url, hash("enable"))
+				else
+					msg.post(mesh_tab.url, hash("disable"))
+				end
+			end
+		end
+	end
+	for key, val in pairs(MEM.geo_data.chunks) do
+		for k, v in ipairs(val.geo_preview_meshes or {}) do
+			if visible then
+				msg.post(v.url, hash("disable"))
+			else
+				msg.post(v.url, hash("enable"))
+			end
+		end
+	end
+end
+
+local function create_geo_models(self)
+	delete_geo()
+	for key, val in pairs(MEM.geo_data.slices) do
+		for mesh_index, mesh_tab in ipairs(val) do
+			if next(mesh_tab.triangles) then
+				if not mesh_tab.buffer_resource then
+					MOD.create_mesh(mesh_tab)
+				end
+				local new_slice, new_mesh = create_slice_model(self, mesh_tab, mesh_index == 1)
+				go.set(new_mesh, "tint1", SET.colours_model.main)
+				go.set(new_mesh, "tint2", SET.colours_model.main)
+				if SET.hide_fog then
+					go.set(new_mesh, "fog2.w", 0)
+				else
+					go.set(new_mesh, "fog1", SET.colours_model.fog)
+					go.set(new_mesh, "fog2", SET.colours_model.fog)
+				end
+				mesh_tab.model = new_slice
+				mesh_tab.url = new_mesh
+				msg.post(new_mesh, hash("enable"))
+			end
+		end
+	end
+
+	for key, val in pairs(MEM.geo_data.chunks) do
+		if not val.empty then
+			local original_size = val.original_size or #val.tris
+			val.geo_preview_meshes = {}
+			if original_size > 0 then
+				table.insert(val.geo_preview_meshes, {
+					mesh_tab = {IndexStart = 1, IndexEnd = original_size, verts = val.verts, normals = {}, tris = val.tris, id = val.id}
+				})
+			end
+			if original_size < #val.tris then
+				table.insert(val.geo_preview_meshes, {
+					mesh_tab = {IndexStart = 1 + original_size, IndexEnd = #val.tris, verts = val.verts, normals = {}, tris = val.tris, id = val.id},
+					geomanced = true
+				})
+			end
+			for k, v in ipairs(val.geo_preview_meshes) do
+				MOD.create_mesh(v.mesh_tab)
+				v.model, v.url = create_chunk_model(self, v.mesh_tab)
+				if v.geomanced and SET.highlight_geomanced_geo then
+					go.set(v.url, "material", self.shader_geo_simple)
+					go.set(v.url, "tint1", vmath.vector4(0, 0, 1, 1))
+					go.set(v.url, "tint2", vmath.vector4(0, 0, 1, 1))
+				else
+					go.set(v.url, "material", self.shader_geo_simple)
+					go.set(v.url, "tint1", SET.colours_model.main)
+					go.set(v.url, "tint2", SET.colours_model.main)
+				end
+				if SET.hide_fog then
+					go.set(v.url, "fog2.w", 0)
+				else
+					go.set(v.url, "fog1", SET.colours_model.fog)
+					go.set(v.url, "fog2", SET.colours_model.fog)
+				end
+				msg.post(v.url, hash("disable"))
+			end
+		end
+	end
+end
+
+local function get_current_beat(t)
+	beat_index = #all_beats + 1
+	for key, val in ipairs(all_beats) do
+		if val > t then
+			beat_index = key
+			break
+		end
 	end
 end
 
@@ -1559,6 +1769,35 @@ function on_message(self, message_id, message, sender)
 		show_grid(self)
 		show_transforms()
 		msg.post("/fog#fog", hash("enable"))
+	elseif message_id == hash("show_geo_preview") then
+		msg.post(".", hash("enable"))
+		MOD.viewer_active = true
+		MOD.geo_preview = true
+		MOD.previous_colour = nil
+
+		create_geo_models(self)
+		apply_colours_model()
+
+
+		
+
+		msg.post(".", hash("acquire_input_focus"))
+		show_grid(self)
+		show_transforms()
+		msg.post("/fog#fog", hash("enable"))
+	elseif message_id == hash("hide_geo_preview") then
+		MOD.geo_preview = false
+		for key, val in pairs(MEM.geo_data.slices) do
+			if val.mesh then
+				MOD.buffer_resource_released(val.buffer_resource)
+				go.delete(val.mesh)
+				val.model = nil
+				val.selected = nil
+			end
+		end
+	elseif message_id == hash("switch_geo") then
+		stop_flash(self)
+		switch_geo_view(message.visible)
 	elseif message_id == hash("remove_model") then
 		delete_model(self)
 	elseif message_id == hash("change_material") then
@@ -1583,13 +1822,18 @@ function on_message(self, message_id, message, sender)
 	elseif message_id == hash("update_model") then
 		show_model(self, message.model, message.no_flash, message.keep_camera)
 	elseif message_id == hash("show_part") then
-		flash({message.selected_part})
+		flash(self, {message.selected_part})
 	elseif message_id == hash("flash") then
-		if MOD.flash_list and preview_model[1] then
-			flash(MOD.flash_list)
+		flash_geo = message.geo
+		if MOD.flash_list then
+			flash(self, MOD.flash_list)
+		end
+		if message.z then
+			go.set("/geo_base", "position.z", message.z)
+			go.set("/static_prop_base", "position.z", message.z)
 		end
 	elseif message_id == hash("stop_flashing") then
-		stop_flash()
+		stop_flash(self)
 	elseif message_id == hash("hide_context") then
 		for key, val in pairs(MOD.culling_ranges) do
 			for k, v in ipairs(val.slices or {}) do
@@ -1610,33 +1854,15 @@ function on_message(self, message_id, message, sender)
 		desync_check_playtime = 0
 		MOD.desync_check_start = socket.gettime()
 		desync_check_scrubber = MOD.scrubber_progress
-		local t = MOD.preview_start + MOD.total_time * MOD.scrubber_progress
-		for key, val in ipairs(all_beats) do
-			if val > t then
-				beat_index = key
-				break
-			end
-		end
+		get_current_beat(MOD.preview_start + MOD.total_time * MOD.scrubber_progress)
 	elseif message_id == hash("metronome_enabled") and MOD.playback then
-		local t = MOD.preview_start + MOD.total_time * MOD.scrubber_progress
-		for i = beat_index, #all_beats do
-			if all_beats[i] > t then
-				beat_index = i
-				break
-			end
-		end
+		get_current_beat(MOD.preview_start + MOD.total_time * MOD.scrubber_progress)
 	elseif message_id == hash("move_geo") then
 		go.set("/geo_base", "position.z", message.z)
 		go.set("/static_prop_base", "position.z", message.z)
 	elseif message_id == hash("scrubber_moved") then
 		local t = MOD.preview_start + MOD.total_time * MOD.scrubber_progress
-		beat_index = 1
-		for key, val in ipairs(all_beats) do
-			if val > t then
-				beat_index = key
-				break
-			end
-		end
+		get_current_beat(t)
 		if not (MOD.stationary or MOD.vacuum_preview) then
 			local z = t * 3
 			get_current_colour(t)
@@ -1667,21 +1893,24 @@ function on_message(self, message_id, message, sender)
 		delete_model(self)
 		msg.post("/fog#fog", hash("disable"))
 	elseif message_id == hash("reset_tween") then
-		delete_static()
-		delete_geo()
+		delete_static(self)
+		if not MOD.geo_preview then delete_geo() end
 		delete_obstacles()
 		hide_beatcubes(true)
 		reset_signals()
 		previous_culling_range, MOD.previous_colour = nil, nil
 	elseif message_id == hash("colours_changed") then
-		if MOD.colour_override then
-			MOD.previous_colour = nil
-			override_colour()
+		if message.current_dialog == "tween_preview" then
+			if SET.colour_override then
+				MOD.previous_colour = nil
+				override_colour()
+			else
+				local t = MOD.preview_start + MOD.total_time * MOD.scrubber_progress
+				get_current_colour(t)
+			end
 		else
-			local t = MOD.preview_start + MOD.total_time * MOD.scrubber_progress
-			get_current_colour(t)
+			apply_colours_model()
 		end
-		apply_colours_model()
 	elseif message_id == hash("hide_fog") then
 		hide_fog()
 	elseif message_id == hash("hide_obstacles") then

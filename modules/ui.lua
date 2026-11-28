@@ -146,6 +146,14 @@ function UI.slider_set_properties(template, tab, props)
 	end
 end
 
+function UI.set_checkbox(checkbox, value)
+	if value then
+		gui.set_text(gui.get_node(checkbox.."/text"), "X")
+	else
+		gui.set_text(gui.get_node(checkbox.."/text"), "")
+	end
+end
+
 function UI.load_text_field(template, char_limit, tab, validation)
 	for key, val in ipairs(UI.tab[tab].fields) do
 		if val.template == template then
@@ -921,6 +929,23 @@ function UI.on_input(tab, action_id, action, button_fn, text_field_fn, suppress_
 	if MOD.is_dragged or MOD.cursor_locked then
 		return
 	end
+	if action.pressed and action_id == hash("escape") then
+			if active_text_field then
+				exit_text_field()
+			else
+				button_fn("escape")
+			end
+		return
+	end
+	if (action.pressed or action.repeated) then
+		if action_id == hash("arrow_left") then
+			button_fn("arrow_left")
+			return
+		elseif action_id == hash("arrow_right") then
+			button_fn("arrow_right")
+			return
+		end
+	end
 	if UI.tab[tab].sliders then
 		if action.x then
 			if active_slider then
@@ -949,14 +974,6 @@ function UI.on_input(tab, action_id, action, button_fn, text_field_fn, suppress_
 				end
 			end
 		end
-	end
-	if action_id == hash("escape") and action.pressed then
-		if active_text_field then
-			exit_text_field()
-		else
-			button_fn("escape")
-		end
-		return
 	end
 	if active_text_field and not suppress_text_fields then
 		if action.pressed and (action_id == hash("touch") or action_id == hash("enter") or action_id == hash("tab")) then

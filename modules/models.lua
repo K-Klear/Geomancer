@@ -119,6 +119,8 @@ function MOD.create_mesh(mesh_tab)
 		end
 	end
 
+	if not next(mesh_tab.triangles) then return true end
+
 	local buf = buffer.create(#mesh_tab.triangles / 3, {
 		{name = hash("position"), type = buffer.VALUE_TYPE_FLOAT32, count = 3},
 		{name = hash("normal"), type = buffer.VALUE_TYPE_FLOAT32, count = 3},
