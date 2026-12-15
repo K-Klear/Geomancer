@@ -233,8 +233,6 @@ SET.delete_prop_after_geo = false
 SET.scale_prop_after_geo = false
 SET.generate_geo_for_all_instances = false
 
-SET.highlight_geomanced_geo = true
-
 SET.join_slices_on_export = false
 
 -- model viewer
@@ -277,6 +275,8 @@ SET.collider_weak_colour = vmath.vector4(1, 1, 0, 1)
 SET.model_show_grid = 1
 
 SET.show_transform = 1
+
+SET.show_visible_geo = true
 
 SET.hide_geo = false
 SET.hide_colliders = true

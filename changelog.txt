@@ -30,7 +30,8 @@ To do:
 - See if I can calculate normals more efficiently
 - Use the generic get text dialog instead of the old rename model dialog
 - Colour editor, with easing functions and separate changes for colours
-- keys in a saved tween are strings for some reason. Might happen elsewhere too. 
+- keys in a saved tween are strings for some reason. Might happen elsewhere too.
+- Loading an old-format map causes a crash, since beat data is still loaded in some way. Force unload in this case.
 
 Bugs:
 - The check for Spooky and airdrop obstacle signals needs to be more robust
@@ -61,6 +62,15 @@ Features:
 - New crash handler. If an error occurs, Geomancer will be forced to shut down
 	- You will get the chance to try and export whatever is currently loaded into a newly-created directory
 	- The log file will also be copied over to this directory, so it won't be lost on reastart.
+- Importing .obj models will now correctly submeshes
+	- Submeshes can be created in Blender by assigning materials to parts of a mesh
+	- If the name of the material matches one of the Pistol Whip materials, it will be automatically selected for that submesh
+		- The name is not case sensitive and can omit the shared parts of the name:
+		- "PedestriansAlt" will work, as will "livemat_pedestriansalt" and "(DoNotEdit)LiveMat_PedestriansAlt"
+- model exports
+
+- geo tab
+
 - Add event and Add multiple events dialogs:
 	- The start and offset times can now be entered in beats in addition to samples and seconds
 		- This only considers the first tempo section in the map

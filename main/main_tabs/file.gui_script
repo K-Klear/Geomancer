@@ -1502,7 +1502,7 @@ local function cleanup_after_loading_files()
 	SET.colour_override = false
 	local t = {"colours_preview_override", "colours_model"}
 	for key, val in ipairs(t) do
-		if SET.default_colours_lobby and MEM.level_data then
+		if SET.default_colours_lobby and MEM.level_data and MEM.level_data.customMainMenuColor then
 			SET[val].main = COL.str_to_colour(MEM.level_data.customMainMenuColor.Main)
 			SET[val].fog = COL.str_to_colour(MEM.level_data.customMainMenuColor.Fog)
 			SET[val].glow = COL.str_to_colour(MEM.level_data.customMainMenuColor.Glow)

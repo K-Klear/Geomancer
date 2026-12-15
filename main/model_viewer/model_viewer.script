@@ -174,15 +174,8 @@ local function tint_geo_default()
 		end
 	else
 		for key, val in ipairs(flash_list) do
-			for k, v in ipairs(MEM.geo_data.chunks[val].geo_preview_meshes) do
-				if v.geomanced and SET.highlight_geomanced_geo then
-					go.set(v.url, "tint1", vmath.vector4(0, 0, 1, 1))
-					go.set(v.url, "tint2", vmath.vector4(0, 0, 1, 1))
-				else
-					go.set(v.url, "tint1", vmath.vector4(SET.colours_model.main))
-					go.set(v.url, "tint2", vmath.vector4(SET.colours_model.main))
-				end
-			end
+			go.set(MEM.geo_data.chunks[val].url, "tint1", vmath.vector4(SET.colours_model.main))
+			go.set(MEM.geo_data.chunks[val].url, "tint2", vmath.vector4(SET.colours_model.main))
 		end
 	end
 end
@@ -201,10 +194,8 @@ local function tint_geo_flash()
 		end
 	else
 		for key, val in ipairs(flash_list) do
-			for k, v in ipairs(MEM.geo_data.chunks[val].geo_preview_meshes) do
-				go.set(v.url, "tint1", SET.collider_strong_colour)
-				go.set(v.url, "tint2", SET.collider_strong_colour)
-			end
+			go.set(MEM.geo_data.chunks[val].url, "tint1", SET.collider_strong_colour)
+			go.set(MEM.geo_data.chunks[val].url, "tint2", SET.collider_strong_colour)
 		end
 	end
 end
@@ -286,10 +277,8 @@ local function flash(self, list)
 				end
 			else
 				for key, val in ipairs(MOD.flash_list) do
-					for k, v in ipairs(MEM.geo_data.chunks[val].geo_preview_meshes) do
-						go.set(v.url, "tint1", SET.collider_strong_colour)
-						go.set(v.url, "tint2", SET.collider_strong_colour)
-					end
+					go.set(MEM.geo_data.chunks[val].url, "tint1", SET.collider_strong_colour)
+					go.set(MEM.geo_data.chunks[val].url, "tint2", SET.collider_strong_colour)
 					table.insert(flash_list, val)
 				end
 			end
@@ -458,9 +447,9 @@ local function create_prop(self, prop_tab, mesh_flash, create_transform_models)
 end
 
 local function apply_colours_model()
-	local h, s, v = COL.rgb_to_hsv(SET.colours_model.glow)
+	local h, s, _v = COL.rgb_to_hsv(SET.colours_model.glow)
 	h = (h - 0.5) % 1
-	local glow_inv = COL.hsv_to_rgb(h, s, v)
+	local glow_inv = COL.hsv_to_rgb(h, s, _v)
 	SET.colours_model.glow_inv = glow_inv
 	for key, val in ipairs(preview_model) do
 		if val.colour then
@@ -498,19 +487,14 @@ local function apply_colours_model()
 		end
 	end
 	for key, val in pairs(MEM.geo_data.chunks) do
-		for k, v in ipairs(val.geo_preview_meshes or {}) do
-			if v.geomanced and SET.highlight_geomanced_geo then
-				go.set(v.url, "tint1", vmath.vector4(0, 0, 1, 1))
-				go.set(v.url, "tint2", vmath.vector4(0, 0, 1, 1))
-			else
-				go.set(v.url, "tint1", SET.colours_model.main)
-				go.set(v.url, "tint2", SET.colours_model.main)
-			end
+		if val.url then
+			go.set(val.url, "tint1", SET.colours_model.main)
+			go.set(val.url, "tint2", SET.colours_model.main)
 			if SET.hide_fog then
-				go.set(v.url, "fog2.w", 0)
+				go.set(val.url, "fog2.w", 0)
 			else
-				go.set(v.url, "fog1", SET.colours_model.fog)
-				go.set(v.url, "fog2", SET.colours_model.fog)
+				go.set(val.url, "fog1", SET.colours_model.fog)
+				go.set(val.url, "fog2", SET.colours_model.fog)
 			end
 		end
 	end
@@ -1260,6 +1244,18 @@ local function delete_geo()
 		MOD.buffer_resource_released(val.buffer_resource)
 		go.delete(val.mesh)
 	end
+	if MEM.geo_data then
+		for key, val in ipairs(MEM.geo_data.chunks or {}) do
+			val.url = nil
+			val.model = nil
+		end
+		for key, val in pairs(MEM.geo_data.slices or {}) do
+			for mesh_index, mesh_tab in ipairs(val) do
+				mesh_tab.url = nil
+				mesh_tab.model = nil
+			end
+		end
+	end
 	geo_meshes = {}
 	chunk_meshes = {}
 	if MOD.culling_ranges then
@@ -1644,11 +1640,11 @@ local function prepare_preview(self)
 	end
 end
 
-local function switch_geo_view(visible)
+local function switch_geo_view()
 	for key, val in pairs(MEM.geo_data.slices) do
 		for mesh_index, mesh_tab in ipairs(val) do
 			if mesh_tab.url then
-				if visible then
+				if SET.show_visible_geo then
 					msg.post(mesh_tab.url, hash("enable"))
 				else
 					msg.post(mesh_tab.url, hash("disable"))
@@ -1657,11 +1653,11 @@ local function switch_geo_view(visible)
 		end
 	end
 	for key, val in pairs(MEM.geo_data.chunks) do
-		for k, v in ipairs(val.geo_preview_meshes or {}) do
-			if visible then
-				msg.post(v.url, hash("disable"))
+		if val.url then
+			if SET.show_visible_geo then
+				msg.post(val.url, hash("disable"))
 			else
-				msg.post(v.url, hash("enable"))
+				msg.post(val.url, hash("enable"))
 			end
 		end
 	end
@@ -1686,45 +1682,34 @@ local function create_geo_models(self)
 				end
 				mesh_tab.model = new_slice
 				mesh_tab.url = new_mesh
-				msg.post(new_mesh, hash("enable"))
+				if SET.show_visible_geo then
+					msg.post(new_mesh, hash("enable"))
+				else
+					msg.post(new_mesh, hash("disable"))
+				end
 			end
 		end
 	end
 
 	for key, val in pairs(MEM.geo_data.chunks) do
 		if not val.empty then
-			local original_size = val.original_size or #val.tris
-			val.geo_preview_meshes = {}
-			if original_size > 0 then
-				table.insert(val.geo_preview_meshes, {
-					mesh_tab = {IndexStart = 1, IndexEnd = original_size, verts = val.verts, normals = {}, tris = val.tris, id = val.id}
-				})
+			if not val.buffer_resource then
+				MOD.create_mesh(val)
 			end
-			if original_size < #val.tris then
-				table.insert(val.geo_preview_meshes, {
-					mesh_tab = {IndexStart = 1 + original_size, IndexEnd = #val.tris, verts = val.verts, normals = {}, tris = val.tris, id = val.id},
-					geomanced = true
-				})
+			val.model, val.url = create_chunk_model(self, val)
+			go.set(val.url, "material", self.shader_geo_simple)
+			go.set(val.url, "tint1", SET.colours_model.main)
+			go.set(val.url, "tint2", SET.colours_model.main)
+			if SET.hide_fog then
+				go.set(val.url, "fog2.w", 0)
+			else
+				go.set(val.url, "fog1", SET.colours_model.fog)
+				go.set(val.url, "fog2", SET.colours_model.fog)
 			end
-			for k, v in ipairs(val.geo_preview_meshes) do
-				MOD.create_mesh(v.mesh_tab)
-				v.model, v.url = create_chunk_model(self, v.mesh_tab)
-				if v.geomanced and SET.highlight_geomanced_geo then
-					go.set(v.url, "material", self.shader_geo_simple)
-					go.set(v.url, "tint1", vmath.vector4(0, 0, 1, 1))
-					go.set(v.url, "tint2", vmath.vector4(0, 0, 1, 1))
-				else
-					go.set(v.url, "material", self.shader_geo_simple)
-					go.set(v.url, "tint1", SET.colours_model.main)
-					go.set(v.url, "tint2", SET.colours_model.main)
-				end
-				if SET.hide_fog then
-					go.set(v.url, "fog2.w", 0)
-				else
-					go.set(v.url, "fog1", SET.colours_model.fog)
-					go.set(v.url, "fog2", SET.colours_model.fog)
-				end
-				msg.post(v.url, hash("disable"))
+			if SET.show_visible_geo then
+				msg.post(val.url, hash("disable"))
+			else
+				msg.post(val.url, hash("enable"))
 			end
 		end
 	end
@@ -1779,8 +1764,6 @@ function on_message(self, message_id, message, sender)
 		apply_colours_model()
 
 
-		
-
 		msg.post(".", hash("acquire_input_focus"))
 		show_grid(self)
 		show_transforms()
@@ -1797,7 +1780,7 @@ function on_message(self, message_id, message, sender)
 		end
 	elseif message_id == hash("switch_geo") then
 		stop_flash(self)
-		switch_geo_view(message.visible)
+		switch_geo_view()
 	elseif message_id == hash("remove_model") then
 		delete_model(self)
 	elseif message_id == hash("change_material") then

@@ -7,13 +7,13 @@ local TAB_NAME = "tab_geo"
 local DIALOG_DATA
 
 local geo_list, slice_list, chunk_list, evaluate_button, selected_slice
-local show_visible = true
 local current_list
 
 function init(self)
 	gui.set_render_order(1)
-	UI.load_template({"geo_visual", "geo_collision", "delete_visual", "delete_collision", "geo_export", "geo_do_not_split",
-		"geo_switch"}, TAB_NAME)
+	UI.load_template(
+		{"geo_load", "geo_remove_section", "geo_remove_all", "geo_export", "geo_do_not_split", "geo_delete_slice", "geo_switch"},
+		TAB_NAME)
 	msg.post("#", hash("disable"))
 
 	local geo_list_tab = {
@@ -72,7 +72,7 @@ local function update_geo_list()
 		chunk_list[key].empty = empty
 		chunk_list[key].geomanced = geomanced
 	end
-	if show_visible then
+	if SET.show_visible_geo then
 		current_list = slice_list
 	else
 		current_list = chunk_list
@@ -183,11 +183,11 @@ local function export_geo_split(path, map_name)
 				for key, val in ipairs(normal_list) do
 					io.write(val)
 				end
-				io.write("\no geo_complex")
+				io.write("\nusemtl geo_complex")
 				for key, val in ipairs(tris_list) do
 					io.write(val)
 					if key == tris_count then
-						io.write("\no geo_simple")
+						io.write("\nusemtl geo_simple")
 					end
 				end
 				existing_verts, existing_normals = {}, {}
@@ -230,11 +230,11 @@ local function export_geo_full(path, map_name)
 		for key, val in ipairs(normal_list) do
 			io.write(val)
 		end
-		io.write("\no geo_complex")
+		io.write("\nusemtl geo_complex")
 		for key, val in ipairs(tris_list) do
 			io.write(val)
 			if key == tris_count then
-				io.write("\no geo_simple")
+				io.write("\nusemtl geo_simple")
 			end
 		end
 		existing_verts, existing_normals = {}, {}
@@ -249,7 +249,7 @@ local function item_selected()
 	if current_list[selected_slice].empty then
 		MOD.flash_list = {}
 	else
-		if show_visible then
+		if SET.show_visible_geo then
 			MOD.flash_list = {current_list[selected_slice].index}
 		else
 			MOD.flash_list = {}
@@ -261,12 +261,12 @@ local function item_selected()
 		end
 	end
 	local geo_type
-	if show_visible then
+	if SET.show_visible_geo then
 		geo_type = hash("slices")
 	else
 		geo_type = hash("chunks")
 	end
-	msg.post("/model_viewer", hash("flash"), {geo = geo_type, visible = show_visible, z = (current_list[selected_slice].index + 1) * 16})
+	msg.post("/model_viewer", hash("flash"), {geo = geo_type, z = (current_list[selected_slice].index + 1) * 16})
 end
 
 function evaluate_button(button, item)
@@ -331,8 +331,8 @@ function evaluate_button(button, item)
 			end
 		end
 	elseif button == "geo_switch" then
-		show_visible = not show_visible
-		if show_visible then
+		SET.show_visible_geo = not SET.show_visible_geo
+		if SET.show_visible_geo then
 			current_list = slice_list
 			gui.set_text(gui.get_node("geo_switch/text"), "Showing visible")
 		else
@@ -340,7 +340,7 @@ function evaluate_button(button, item)
 			gui.set_text(gui.get_node("geo_switch/text"), "Showing colliders")
 		end
 		UI.update_list(TAB_NAME, geo_list, #current_list)
-		msg.post("/model_viewer", hash("switch_geo"), {visible = show_visible})
+		msg.post("/model_viewer", hash("switch_geo"))
 		item_selected()
 	elseif button == "geo_do_not_split" then
 		SET.join_slices_on_export = not SET.join_slices_on_export

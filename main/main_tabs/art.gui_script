@@ -441,7 +441,7 @@ local function import_models()
 				update_lists()
 				model_data = false
 				G.update_navbar("Model "..filename.." added.", true)
-				UI.select_exclusive_button(TAB_NAME, model_list, #MEM.art_data.table.propsDictionary, false, true)
+				UI.select_exclusive_button(TAB_NAME, model_list, #MEM.art_data.table.propsDictionary, false, false)
 				select_model(#MEM.art_data.table.propsDictionary)
 			else
 				model_data = f:read("*a")
@@ -1265,8 +1265,7 @@ function evaluate_button(button, item)
 			G.update_navbar("No model files found.")
 		end
 	elseif button == "export_model" then
-		G.update_navbar("This function is not finished yet. Comming soon though", true)
-		--open_dialog("dialog_export_model", {model_index = get_selected_model()})
+		open_dialog("dialog_export_model", {model_index = get_selected_model()})
 	elseif button == "colour_guide" then
 		sys.open_url("https://mod.io/g/pistol-whip/r/advanced-color-hack-guide")
 	elseif button == "button_replace" then

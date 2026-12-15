@@ -719,6 +719,57 @@ function MEM.add_metadata(model_tab)
 	end
 end
 
+local _material_list = {
+	-- default
+	"(DoNotEdit)LiveMat_Props",
+	"(DoNotEdit)LiveMat_LevelGeoSimple",
+	"(DoNotEdit)LiveMat_Glow",
+	"(DoNotEdit)LiveMat_GlowInvert",
+	--variants of standard
+	"(DoNotEdit)LiveMat_Pedestrians_Dissolve",
+	"(DoNotEdit)LiveMat_Continental Interior 1",
+	"(DoNotEdit)LiveMat_Continental Interior 2",
+	"(DoNotEdit)LiveMat_FrontEnd_Building",
+	"(DoNotEdit)LiveMat_LevelGeoComplex",
+	"(DoNotEdit)LiveMat_Enemies_Targets",
+	--white
+	"(DoNotEdit)LiveMat_EnemyGlow",
+	"(DoNotEdit)LiveMat_EnemyGlow_Gun",
+	"(DoNotEdit)LiveMat_ParticleMesh_EnviroColor",
+	"(DoNotEdit)LiveMat_ParticleMesh_Glow",
+	--black
+	"(DoNotEdit)LiveMat_MegaHitTrail",
+	"(DoNotEdit)LiveMat_Gunmat New Three Color",
+	--transparent
+	"(DoNotEdit)LiveMat_Player_MuzzleFlashSquirtgun",
+	"(DoNotEdit)LiveMat_Squirtgun_drops",
+	-- combinations
+	"(DoNotEdit)LiveMat_Obstacles",
+	"(DoNotEdit)LiveMat_MRObstacles",
+	"(DoNotEdit)LiveMat_Props_NoDistortion",
+	"(DoNotEdit)LiveMat_ParticleMesh_GlowMultiply",
+	"(DoNotEdit)LiveMat_Pedestrians",
+	"(DoNotEdit)LiveMat_PedestriansAlt",
+	-- unique
+	"(DoNotEdit)LiveMat_Enemies_Shielded",
+	"(DoNotEdit)LiveMat_Beatcubes_mat",
+	"(DoNotEdit)LiveMat_Enemies_DeadBody",
+	-- chaotic
+	"(DoNotEdit)LiveMat_Enemies",
+	"(DoNotEdit)LiveMat_Boss",
+	"(DoNotEdit)LiveMat_PlayerRingOuter2"
+}
+
+local material_list = {}
+for key, val in ipairs(_material_list) do
+	local lowercase = string.lower(val)
+	material_list[lowercase] = val
+	material_list[string.sub(lowercase, 12)] = val
+	material_list[string.sub(lowercase, 20)] = val
+end
+_material_list = nil
+
+
 function MEM.parse_obj(f, name)
 	for key, val in ipairs(MEM.art_data.table.propsDictionary) do
 		if name == val.key then
@@ -731,10 +782,14 @@ function MEM.parse_obj(f, name)
 	local vert_count_total = 0
 	local vert_count_current = 0
 
+	local function get_material_name(mat)
+		return material_list[string.lower(mat)] or "(DoNotEdit)LiveMat_Props"
+	end
+
 	local handle_lines = {}
 	handle_lines.o = function(line_data)
 		current_child = current_child + 1
-		table.insert(children, {name = line_data[2], verts = {}, normal_list = {}, normals = {}, tris = {}})
+		table.insert(children, {name = line_data[2], verts = {}, normal_list = {}, normals = {}, tris = {}, submesh = {{tris = 0}}})
 		vert_count_total = vert_count_total + vert_count_current
 		vert_count_current = 0
 	end
@@ -757,12 +812,23 @@ function MEM.parse_obj(f, name)
 	handle_lines.f = function(line_data)
 		local polygon_size = #line_data - 1
 		local vertex_1 = G.parse_values(line_data[2], "/")
+		local tris_count = 0
+		local current_submesh = children[current_child].submesh[#children[current_child].submesh]
 		for tris = 1, polygon_size - 2 do
 			local vertex = G.parse_values(line_data[tris + 2], "/")
 			table.insert(children[current_child].tris, tonumber(vertex[1]) - 1 - vert_count_total)
 			vertex = G.parse_values(line_data[tris + 3], "/")
 			table.insert(children[current_child].tris, tonumber(vertex_1[1]) - 1 - vert_count_total)
 			table.insert(children[current_child].tris, tonumber(vertex[1]) - 1 - vert_count_total)
+			current_submesh.tris = current_submesh.tris + 3
+		end
+	end
+	handle_lines.usemtl = function(line_data)
+		local current_submesh = children[current_child].submesh[#children[current_child].submesh]
+		if current_submesh.tris > 0 then
+			table.insert(children[current_child].submesh, {tris = 0, mat = line_data[2]})
+		elseif not current_submesh.mat then
+			current_submesh.mat = line_data[2]
 		end
 	end
 
@@ -779,12 +845,20 @@ function MEM.parse_obj(f, name)
 		}, children = {}
 	}}
 	for key, val in ipairs(children) do
+		local submeshes_tab = {}
+		local materials_tab = {}
+		local index_start = 0
+		for k, v in ipairs(val.submesh) do
+			table.insert(materials_tab, get_material_name(v.mat))
+			table.insert(submeshes_tab, 
+				{_key_sort = {"IndexStart", "IndexCount", "Topology", "BaseVertex"}, IndexStart = index_start, IndexCount = v.tris, Topology = "Triangles", BaseVertex = 0}
+			)
+			index_start = index_start + v.tris
+		end
 		local child_tab = {_key_sort = {"name", "components", "children"}, name = val.name, components = {
 			{_key_sort = {"type", "values"}, type = "Transform", values = "0,0,0,0,0,0,1,1,1,1"},
-			{_key_sort = {"type", "materials"}, type = "MeshRenderer", materials = {"(DoNotEdit)LiveMat_Props"}},
-			{_key_sort = {"type", "verts", "tris", "normals", "subMeshes"}, type = "MeshFilter", verts = {}, tris = {}, normals = {}, subMeshes = {
-				{_key_sort = {"IndexStart", "IndexCount", "Topology", "BaseVertex"}, IndexStart = 0, IndexCount = #val.tris, Topology = "Triangles", BaseVertex = 0}
-			}},
+			{_key_sort = {"type", "materials"}, type = "MeshRenderer", materials = materials_tab},
+			{_key_sort = {"type", "verts", "tris", "normals", "subMeshes"}, type = "MeshFilter", verts = {}, tris = {}, normals = {}, subMeshes = submeshes_tab},
 		}, children = {}}
 		for k, v in ipairs(val.verts) do
 			table.insert(child_tab.components[3].verts, v)

@@ -27,6 +27,31 @@ local function update_buttons()
 	end
 end
 
+local existing_verts, existing_normals = {}, {}
+local vert_list, normal_list, tris_list = {}, {}, {}
+local function get_tris_from_submesh(submesh_tab)
+	local z_offset = 0
+	for j = 1, #submesh_tab.triangles, 9 do
+		local vert_norm_pairs = {}
+		for k = 0, 6, 3 do
+			local new_vert = "\nv "..(-submesh_tab.triangles[j + k]).." "..submesh_tab.triangles[j + k + 1].." "..(submesh_tab.triangles[j + k + 2] + z_offset)
+			if not existing_verts[new_vert] then
+				table.insert(vert_list, new_vert)
+				existing_verts[new_vert] = #vert_list
+			end
+			local new_normal = "\nvn "..(-submesh_tab.normals_parsed[j + k]).." "..submesh_tab.normals_parsed[j + k + 1].." "..submesh_tab.normals_parsed[j + k + 2]
+			if not existing_normals[new_normal] then
+				table.insert(normal_list, new_normal)
+				existing_normals[new_normal] = #normal_list
+			end
+			table.insert(vert_norm_pairs, existing_verts[new_vert].."//"..existing_normals[new_normal])
+		end
+		local new_tris = "\nf "..vert_norm_pairs[1].." "..vert_norm_pairs[3].." "..vert_norm_pairs[2]
+		table.insert(tris_list, new_tris)
+	end
+end
+
+
 local function export_model(model_tab)
 	if model_tab.model_data.do_not_render then
 		G.update_navbar("Unable to export "..model_tab.key)
@@ -48,7 +73,8 @@ local function export_model(model_tab)
 	
 	local f = G.safe_output(path)
 	if f then
-		io.write("# Exported from [mapname] by Geomancer")
+		local map_name = MEM.level_data.sceneDisplayName or "unknown_map"
+		io.write("# Exported from "..map_name.." by Geomancer")
 		local meshes = {}
 		local offset_v, offset_n = 1, 1
 		for key, val in ipairs(model_tab.model_data.transform_list) do
@@ -73,6 +99,14 @@ local function export_model(model_tab)
 						transform_matrix = transform_matrix * v
 					end
 				end
+				existing_verts, existing_normals = {}, {}
+				vert_list, normal_list, tris_list = {}, {}, {}
+				for mesh_index, mesh_tab in ipairs(val.meshes) do
+					get_tris_from_submesh(mesh_tab)
+
+					
+				end
+
 				for mesh_index, mesh_tab in ipairs(val.meshes) do
 					if not mesh_tab.verts_parsed then
 						MOD.create_mesh(mesh_tab)
@@ -97,7 +131,7 @@ local function export_model(model_tab)
 						io.write(v.." ")
 					end
 					if SET.apply_transforms_when_exporting then
-						for tris_index = 1, #mesh_tab.tris, 3 do
+						for tris_index = mesh_tab.IndexStart, mesh_tab.IndexEnd, 3 do
 							local tris_1 = mesh_tab.tris[tris_index] + offset_v
 							local tris_2, tris_3
 							if flip > 0 then
@@ -112,7 +146,8 @@ local function export_model(model_tab)
 							io.write(tris_3.."//"..tris_3)
 						end
 					else
-						for k, v in ipairs(mesh_tab.tris) do
+						for k = mesh_tab.IndexStart, mesh_tab.IndexEnd do
+							local v = mesh_tab.tris[k]
 							local mod = k % 3
 							if mod == 1 then
 								io.write("\nf ")
