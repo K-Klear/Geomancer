@@ -199,6 +199,8 @@ end
 
 function init(self)
 	msg.post("#main", hash("async_load"))
+	--defos.disable_window_resize()
+	--defos.disable_maximize_button()
 	local create_cfg = true
 	if sys.exists("geomancer.cfg") then
 		local f = io.open("geomancer.cfg", "rb")

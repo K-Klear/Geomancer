@@ -134,7 +134,7 @@ tab_list.colours = {buttons = {
 	"colour_model_import_selection", "colour_model_replace", "colour_unsupported_obstacle", "colour_current_enemy_set",
 	"colour_selection_change_enemy_type", "colour_highlight_replace_enemy", "colour_current_enemy_type", "colour_tween_move",
 	"colour_tween_rotate", "colour_tween_scale", "colour_tween_wait", "colour_tween_collision", "colour_hidden_model", "custom_colour_main", "custom_colour_fog",
-	"custom_colour_glow", "custom_colour_enemy", "collider_strong_colour", "collider_weak_colour"}, fields = {}
+	"custom_colour_glow", "custom_colour_enemy", "default_colours_lobby", "collider_strong_colour", "collider_weak_colour"}, fields = {}
 }
 tab_list.tween = {buttons = {
 	"restrict_rotations_to_360", "tween_action_type_dialog", "tween_part_dialog", "tween_extra_add_buttons", "ask_before_overwriting_tween_file",
@@ -269,7 +269,11 @@ function init(self)
 	gui.set_text(gui.get_node("default_path_model_export"), SET.default_path_model_export)
 	-- colours
 	for key, val in ipairs(tab_list.colours.buttons) do
-		gui.set_color(gui.get_node(val.."/text"), SET[val])
+		if val == "default_colours_lobby" then
+			UI.set_checkbox(val, SET[val])
+		else
+			gui.set_color(gui.get_node(val.."/text"), SET[val])
+		end
 	end
 	-- transform
 	UI.set_checkbox("use_default_transform_name", SET.use_default_transform_name)
@@ -462,7 +466,12 @@ local function evaluate_button(button)
 	elseif active_tab == "colours" then
 		for key, val in ipairs(tab_list.colours.buttons) do
 			if button == val then
-				UI.DIALOG.open(TAB_NAME, "colour_picker", {rgb = SET[button], colour_id = button})
+				if val == "default_colours_lobby" then
+					SET[button] = not SET[button]
+					UI.set_checkbox(button, SET[button])
+				else
+					UI.DIALOG.open(TAB_NAME, "colour_picker", {rgb = SET[button], colour_id = button})
+				end
 				return
 			end
 		end

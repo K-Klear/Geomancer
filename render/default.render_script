@@ -92,7 +92,6 @@ local function update_state(state)
     state.prev_window_height = state.window_height
     state.width = render.get_width()
     state.height = render.get_height()
-  
     for _, camera in pairs(state.cameras) do
         update_camera(camera, state)
     end
@@ -145,7 +144,7 @@ local function create_state()
 end
 
 function init(self)
-    self.predicates = create_predicates("tile", "gui", "text", "model", "model_transparent", "model_flash", "transform", "grid_overdraw")
+    self.predicates = create_predicates("tile", "gui", "text", "model", "model_transparent", "fade", "model_flash", "transform", "grid_overdraw")
 
     -- default is stretch projection. copy from builtins and change for different projection
     -- or send a message to the render script to change projection:
@@ -202,15 +201,21 @@ function update(self)
     render.set_depth_mask(false)
 
 
-    render.set_blend_func(graphics.BLEND_FACTOR_ONE_MINUS_CONSTANT_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+    
+    render.set_blend_func(graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
 
     render.draw(predicates.model_transparent)--, camera_world.frustum)
+
+    
+    render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+    render.draw(predicates.fade)--, camera_world.frustum)
+    --render.set_blend_func(graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
     
     render.disable_state(graphics.STATE_DEPTH_TEST)
     render.draw(predicates.grid_overdraw)
 
-    render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
-    
+    --render.set_blend_func(graphics.BLEND_FACTOR_SRC_ALPHA, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
+
 
     
     render.draw(predicates.model_flash)--, camera_world.frustum)
@@ -272,7 +277,7 @@ function on_message(self, message_id, message)
         init_camera(camera, get_fixed_fit_projection, message.near, message.far)
         update_camera(camera, state)
     elseif message_id == SET_MODEL_VIEWPORT then
-        state.viewport_x = message.x; state.viewport_y = message.y
+        state.viewport_x = message.x; state.viewport_y = render.get_window_height() - message.y
         state.viewport_width = message.w; state.viewport_height = message.h
     end
 end

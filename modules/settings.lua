@@ -80,6 +80,7 @@ local configurable = {
 	"custom_colour_fog",
 	"custom_colour_glow",
 	"custom_colour_enemy",
+	"default_colours_lobby",
 	"collider_strong_colour",
 	"collider_weak_colour",
 	"autodetect_sample_rate",
@@ -218,7 +219,7 @@ SET.hide_model_count = false
 SET.confirm_tween_deletion = true
 SET.delete_empty_tweens = true
 SET.export_all_models = false
-SET.apply_transforms_when_exporting = true
+SET.apply_transforms_when_exporting = false
 
 -- model
 SET.restrict_rotations_to_360 = true

@@ -1,5 +1,5 @@
 name: "model"
-tags: "model_transparent"
+tags: "fade"
 vertex_program: "/render/prop_materials/obstacle.vp"
 fragment_program: "/render/other_materials/obstacle.fp"
 vertex_space: VERTEX_SPACE_LOCAL

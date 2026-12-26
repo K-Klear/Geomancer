@@ -2782,8 +2782,54 @@ nodes {
 }
 nodes {
   position {
+    x: 943.0
+    y: 537.0
+  }
+  type: TYPE_TEMPLATE
+  id: "default_colours_lobby"
+  parent: "panel_colours"
+  inherit_alpha: true
+  template: "/templates/button_white_checkbox.gui"
+}
+nodes {
+  type: TYPE_BOX
+  id: "default_colours_lobby/button_white"
+  parent: "default_colours_lobby"
+  slice9 {
+    x: 30.0
+    y: 30.0
+    z: 30.0
+    w: 30.0
+  }
+  overridden_fields: 22
+  template_node_child: true
+}
+nodes {
+  type: TYPE_TEXT
+  id: "default_colours_lobby/text"
+  parent: "default_colours_lobby/button_white"
+  overridden_fields: 3
+  template_node_child: true
+}
+nodes {
+  scale {
+    x: 2.0
+    y: 2.0
+  }
+  type: TYPE_TEXT
+  text: "Use lobby colours"
+  font: "main_menu_button_small"
+  id: "default_colours_lobby/label"
+  parent: "default_colours_lobby/button_white"
+  overridden_fields: 3
+  overridden_fields: 8
+  overridden_fields: 10
+  template_node_child: true
+}
+nodes {
+  position {
     x: 916.0
-    y: 512.0
+    y: 459.0
   }
   size {
     x: 200.0
@@ -2802,7 +2848,7 @@ nodes {
 nodes {
   position {
     x: 1149.0
-    y: 510.0
+    y: 457.0
   }
   type: TYPE_TEMPLATE
   id: "collider_strong_colour"
@@ -2825,7 +2871,7 @@ nodes {
 nodes {
   position {
     x: 1214.0
-    y: 510.0
+    y: 457.0
   }
   type: TYPE_TEMPLATE
   id: "collider_weak_colour"

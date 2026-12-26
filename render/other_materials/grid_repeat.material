@@ -1,5 +1,5 @@
 name: "model"
-tags: "model_transparent"
+tags: "fade"
 vertex_program: "/render/other_materials/grid_repeat.vp"
 fragment_program: "/render/other_materials/grid_repeat.fp"
 vertex_constants {

@@ -650,6 +650,7 @@ local function explore_model_tree(source_tab, part_name, level, parent_tab, is_c
 			elseif v.type == "MeshRenderer" then
 				contains_mesh = true
 				for key, val in ipairs(v.materials) do
+					--pprint(part_name, key, val)
 					table.insert(part_list, {name = part_name, tab = v.materials, index = key, collider = is_collider})
 				end
 			end
@@ -767,6 +768,11 @@ for key, val in ipairs(_material_list) do
 	material_list[string.sub(lowercase, 12)] = val
 	material_list[string.sub(lowercase, 20)] = val
 end
+material_list.shield = "(DoNotEdit)LiveMat_Enemies_Shielded"
+material_list.white = "(DoNotEdit)LiveMat_EnemyGlow"
+material_list.transparent = "(DoNotEdit)LiveMat_Player_MuzzleFlashSquirtgun"
+material_list.gunmat = "(DoNotEdit)LiveMat_Gunmat New Three Color"
+material_list.geo = "(DoNotEdit)LiveMat_LevelGeoSimple"
 _material_list = nil
 
 
@@ -783,6 +789,8 @@ function MEM.parse_obj(f, name)
 	local vert_count_current = 0
 
 	local function get_material_name(mat)
+		local dot = (string.find(mat, "%.") or -1) - 1
+		mat = string.sub(mat, 1, dot)
 		return material_list[string.lower(mat)] or "(DoNotEdit)LiveMat_Props"
 	end
 
@@ -1269,6 +1277,9 @@ function MEM.remove_geomanced_chunk(chunk_tab)
 		end
 		chunk_tab.modified = true
 		chunk_tab.original_size = nil
+		if #chunk_tab.tris < 1 then
+			chunk_tab.empty = true
+		end
 		return 1
 	else
 		return 0

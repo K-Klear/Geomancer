@@ -21,30 +21,51 @@ local function update_buttons()
 	gui.set_text(gui.get_node("checkbox_apply_transforms/text"), state[SET.apply_transforms_when_exporting])
 	gui.set_text(gui.get_node("path_model_export"), export_path)
 	if SET.export_all_models then
-		gui.set_text(gui.get_node("dialog_export_title"), "Export ALL models as .obj")
+		gui.set_text(gui.get_node("dialog_export_title"), "Export ALL models")
 	else
-		gui.set_text(gui.get_node("dialog_export_title"), "Export "..MEM.art_data.table.propsDictionary[model_index].key.." as .obj")
+		gui.set_text(gui.get_node("dialog_export_title"), "Export "..MEM.art_data.table.propsDictionary[model_index].key)
 	end
 end
 
 local existing_verts, existing_normals = {}, {}
 local vert_list, normal_list, tris_list = {}, {}, {}
-local function get_tris_from_submesh(submesh_tab)
+local offset_v, offset_n = 0, 0
+local function get_tris_from_submesh(submesh_tab, transform_matrix)
 	local z_offset = 0
 	for j = 1, #submesh_tab.triangles, 9 do
 		local vert_norm_pairs = {}
 		for k = 0, 6, 3 do
-			local new_vert = "\nv "..(-submesh_tab.triangles[j + k]).." "..submesh_tab.triangles[j + k + 1].." "..(submesh_tab.triangles[j + k + 2] + z_offset)
+
+			local vertex_x = -submesh_tab.triangles[j + k]
+			local vertex_y = submesh_tab.triangles[j + k + 1]
+			local vertex_z = submesh_tab.triangles[j + k + 2]
+
+			local normal_x = -submesh_tab.normals_parsed[j + k]
+			local normal_y = submesh_tab.normals_parsed[j + k + 1]
+			local normal_z = submesh_tab.normals_parsed[j + k + 2]
+
+			if transform_matrix then
+				local vertex_coords = vmath.vector4(vertex_x, vertex_y, vertex_z, 1)
+				vertex_x = vmath.dot(vertex_coords, vmath.vector4(transform_matrix.m00, transform_matrix.m01, transform_matrix.m02, transform_matrix.m03))
+				vertex_y = vmath.dot(vertex_coords, vmath.vector4(transform_matrix.m10, transform_matrix.m11, transform_matrix.m12, transform_matrix.m13))
+				vertex_z = vmath.dot(vertex_coords, vmath.vector4(transform_matrix.m20, transform_matrix.m21, transform_matrix.m22, transform_matrix.m23))
+				local normal_coords = vmath.vector4(normal_x, normal_y, normal_z, 1)
+				normal_x = vmath.dot(normal_coords, vmath.vector4(transform_matrix.m00, transform_matrix.m01, transform_matrix.m02, transform_matrix.m03))
+				normal_y = vmath.dot(normal_coords, vmath.vector4(transform_matrix.m10, transform_matrix.m11, transform_matrix.m12, transform_matrix.m13))
+				normal_z = vmath.dot(normal_coords, vmath.vector4(transform_matrix.m20, transform_matrix.m21, transform_matrix.m22, transform_matrix.m23))
+			end
+			
+			local new_vert = "\nv "..vertex_x.." "..vertex_y.." "..vertex_z
 			if not existing_verts[new_vert] then
 				table.insert(vert_list, new_vert)
 				existing_verts[new_vert] = #vert_list
 			end
-			local new_normal = "\nvn "..(-submesh_tab.normals_parsed[j + k]).." "..submesh_tab.normals_parsed[j + k + 1].." "..submesh_tab.normals_parsed[j + k + 2]
+			local new_normal = "\nvn "..normal_x.." "..normal_y.." "..normal_z
 			if not existing_normals[new_normal] then
 				table.insert(normal_list, new_normal)
 				existing_normals[new_normal] = #normal_list
 			end
-			table.insert(vert_norm_pairs, existing_verts[new_vert].."//"..existing_normals[new_normal])
+			table.insert(vert_norm_pairs, (existing_verts[new_vert] + offset_v).."//"..(existing_normals[new_normal] + offset_n) + 0)
 		end
 		local new_tris = "\nf "..vert_norm_pairs[1].." "..vert_norm_pairs[3].." "..vert_norm_pairs[2]
 		table.insert(tris_list, new_tris)
@@ -76,8 +97,11 @@ local function export_model(model_tab)
 		local map_name = MEM.level_data.sceneDisplayName or "unknown_map"
 		io.write("# Exported from "..map_name.." by Geomancer")
 		local meshes = {}
-		local offset_v, offset_n = 1, 1
+		offset_v, offset_n = 0, 0
+		existing_verts, existing_normals = {}, {}
+		vert_list, normal_list, tris_list = {}, {}, {}
 		for key, val in ipairs(model_tab.model_data.transform_list) do
+			local part_index = 0
 			if val.meshes then
 				io.write("\no "..val.name)
 				local flip = 1
@@ -101,67 +125,57 @@ local function export_model(model_tab)
 				end
 				existing_verts, existing_normals = {}, {}
 				vert_list, normal_list, tris_list = {}, {}, {}
-				for mesh_index, mesh_tab in ipairs(val.meshes) do
-					get_tris_from_submesh(mesh_tab)
 
-					
-				end
-
+				local submesh_indices = {}
+				local tris_count = 1
+				local used_mats = {}
 				for mesh_index, mesh_tab in ipairs(val.meshes) do
+					part_index = part_index + 1
+					local part_tab = model_tab.model_data.parts[part_index]
+					local mat = part_tab.tab[part_tab.index]
+					if used_mats[mat] then
+						for i = 1, 999 do
+							local num
+							if i < 10 then
+								num = ".00"..i
+							elseif i < 100 then
+								num = ".0"..i
+							else
+								num = "."..i
+							end
+							if not used_mats[mat..num] then
+								mat = mat..num
+								break
+							end
+						end
+					end
+					used_mats[mat] = true
 					if not mesh_tab.verts_parsed then
 						MOD.create_mesh(mesh_tab)
 					end
-					--io.write("\ng "..val.name)
-					for k, v in ipairs(mesh_tab.verts_parsed) do
-						if transform_matrix then
-							local vertex_coords = vmath.vector4(v[1], v[2], v[3], 1)
-							local vertex_x = vmath.dot(vertex_coords, vmath.vector4(transform_matrix.m00, transform_matrix.m01, transform_matrix.m02, transform_matrix.m03))
-							local vertex_y = vmath.dot(vertex_coords, vmath.vector4(transform_matrix.m10, transform_matrix.m11, transform_matrix.m12, transform_matrix.m13))
-							local vertex_z = vmath.dot(vertex_coords, vmath.vector4(transform_matrix.m20, transform_matrix.m21, transform_matrix.m22, transform_matrix.m23))
-							io.write("\nv "..vertex_x.." "..vertex_y.." "..vertex_z)
-						else
-							io.write("\nv "..v[1].." "..v[2].." "..v[3])
-						end
-					end
-					for k, v in ipairs(mesh_tab.normals_parsed) do
-						local mod = k % 3
-						if mod == 1 then
-							io.write("\nvn ")
-						end
-						io.write(v.." ")
-					end
-					if SET.apply_transforms_when_exporting then
-						for tris_index = mesh_tab.IndexStart, mesh_tab.IndexEnd, 3 do
-							local tris_1 = mesh_tab.tris[tris_index] + offset_v
-							local tris_2, tris_3
-							if flip > 0 then
-								tris_2 = mesh_tab.tris[tris_index + 1] + offset_v
-								tris_3 = mesh_tab.tris[tris_index + 2] + offset_v
-							else
-								tris_2 = mesh_tab.tris[tris_index + 2] + offset_v
-								tris_3 = mesh_tab.tris[tris_index + 1] + offset_v
-							end
-							io.write("\nf "..tris_1.."//"..tris_1.." ")
-							io.write(tris_1.."//"..tris_2.." ")
-							io.write(tris_3.."//"..tris_3)
-						end
-					else
-						for k = mesh_tab.IndexStart, mesh_tab.IndexEnd do
-							local v = mesh_tab.tris[k]
-							local mod = k % 3
-							if mod == 1 then
-								io.write("\nf ")
-							end
-							local i = v + offset_v
-							io.write(i.."//"..i.." ")
-						end
-					end
-					offset_v = offset_v + #mesh_tab.verts_parsed
+					get_tris_from_submesh(mesh_tab, transform_matrix)
+					submesh_indices[tris_count] = mat
+					tris_count = tris_count + #tris_list
 				end
+
+				for k, v in ipairs(vert_list) do
+					io.write(v)
+				end
+				for k, v in ipairs(normal_list) do
+					io.write(v)
+				end
+				for k, v in ipairs(tris_list) do
+					if submesh_indices[k] then
+						io.write("\nusemtl "..submesh_indices[k])
+					end
+					io.write(v)
+				end
+				offset_v = offset_v + #vert_list
+				offset_n = offset_n + #normal_list
 			end
 		end
-	
 		io.close(f)
+		return true
 	end
 end
 
@@ -179,12 +193,37 @@ local function evaluate_button(button)
 		end
 		export_path = export_path.."\\"
 		if SET.export_all_models then
-			for key, val in ipairs(MEM.art_data.table.propsDictionary) do
-				export_model(val)
+			local map_name = MEM.level_data.sceneDisplayName or "unknown_map"
+			local new_path = export_path..map_name.."_models\\"
+			if not lfs.mkdir(new_path) then
+				local path_index = 0
+				repeat
+					path_index = path_index + 1
+					new_path = export_path..map_name.."_models("..path_index..")\\"
+				until lfs.mkdir(new_path) or (path_index > 999999)
 			end
+			export_path = new_path
+			local file_count = 0
+			for key, val in ipairs(MEM.art_data.table.propsDictionary) do
+				if export_model(val) then
+					file_count = file_count + 1
+				end
+			end
+			local str
+			if file_count > 1 then
+				str = file_count.." models exported to "..export_path
+			elseif file_count > 0 then
+				str = "Model exported to "..export_path
+			else
+				str = "No models have been exported"
+			end
+			G.update_navbar(str, true)
 		else
-			export_model(MEM.art_data.table.propsDictionary[model_index])
+			if export_model(MEM.art_data.table.propsDictionary[model_index]) then
+				G.update_navbar("Model exported.", true)
+			end
 		end
+		DIALOG.close(DIALOG_NAME)
 	elseif button == "export_cancel" or button == "escape" then
 		DIALOG.close(DIALOG_NAME)
 	elseif button == "change_path" then
@@ -215,7 +254,7 @@ function on_message(self, message_id, message, sender)
 		else
 			SET.export_all_models = true
 		end
-		gui.set_text(gui.get_node("dialog_export_title"), "Export "..model_name.." as .obj")
+		gui.set_text(gui.get_node("dialog_export_title"), "Export "..model_name)
 		export_path = SET.default_path_model_export
 		update_buttons()
 	end

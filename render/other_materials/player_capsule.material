@@ -1,5 +1,5 @@
 name: "model"
-tags: "model_transparent"
+tags: "fade"
 vertex_program: "/render/other_materials/player_capsule.vp"
 fragment_program: "/render/other_materials/player_capsule.fp"
 vertex_space: VERTEX_SPACE_LOCAL

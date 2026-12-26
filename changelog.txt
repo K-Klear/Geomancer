@@ -47,7 +47,7 @@ Settings to implement in options:
 
 To-do:
 - Fix the collider rendering (depth buffer?)
-	- Also obstacle fade-out. It's messy. Might be above my paygrade
+	- Also obstacle fade-out. It's messy. Might need to ask for help
 - Colliders do not despawn properly
 - Defaults are NOT chosen smartly in tween editor. The target transform keeps resetting for instance
 - Allow longer signals
@@ -62,15 +62,34 @@ Features:
 - New crash handler. If an error occurs, Geomancer will be forced to shut down
 	- You will get the chance to try and export whatever is currently loaded into a newly-created directory
 	- The log file will also be copied over to this directory, so it won't be lost on reastart.
-- Importing .obj models will now correctly submeshes
-	- Submeshes can be created in Blender by assigning materials to parts of a mesh
-	- If the name of the material matches one of the Pistol Whip materials, it will be automatically selected for that submesh
+- Importing .obj models now correctly identifies submeshes
+	- Submeshes can be created in Blender by assigning different materials to parts of a mesh
+	- If the name of the material matches one of the Pistol Whip materials, it will be automatically assigned to that submesh
 		- The name is not case sensitive and can omit the shared parts of the name:
-		- "PedestriansAlt" will work, as will "livemat_pedestriansalt" and "(DoNotEdit)LiveMat_PedestriansAlt"
-- model exports
-
-- geo tab
-
+		- "PedestriansAlt" will work, as will "livemat_pedestriansalt" and "(DoNotEdit)LiveMat_PedestriansAlt.001"
+		- Additionally, materials named "geo", "gunmat", "transparent", "shield" and "white" will be set to LevelGeoSimple, Gunmat New Three Color, Player_MuzzleFlashSquirtgun, (DoNotEdit)LiveMat_Enemies_Shielded and EnemyGlow respectively
+- You can now export props as .obj files using a button at the bottom of the prop list
+	- Since transform information gets lost in the .obj format, you can choose whether to apply transforms to the meshes or not
+		- Not applying them will move each mesh to origin, but it makes it possible to reconstruct the prop exactly after reimporting
+		- Applying transforms will make the model appear in Blender as it does in the map, but it may break tweens that rely on modified transform properties after reimporting the model
+	- Meshes will be assigned correct materials, which will be reapplied if imported using Geomancer
+	- Exporting all models will create a new folder to put them in first
+	- For some reason Pistol Mix is unable to load exported models. Re-save them with Blender first
+- The Geo tab now shows a preview of the map's geo, with a list of each geo slices on the left
+	- Slices with no geo are grayed out, slices with geo added using Geomancer are highlighted in blue
+	- Selecting a slice will move the camera towards it and make it flash
+	- Button at the top switches between visible geo and colliders
+		- Colliders are not rendered with transparency in this mode, unlike map preview
+	- "Load from file" will completely replace either visible or collider geo with that from another map
+	- "Remove added geo from slice" will remove any geo created from props from the current slice
+		- "Remove ALL added geo" removes it from the whole map
+		- This will only remove either visible geo or colliders, depending on which is currently selected
+	- "Delete slice" will completely remove this geo section
+		- "Delete ALL geo" will delete all visible geo or all geo colliders from the whole map
+	- "Export visible geo as .obj" will create a new folder at the selected path and export each geo slice as an .obj model file
+		- Checking "Export as a single file" will instead create a single .obj file with all of the map's geo
+		- Uses the same default path as model exports (Default paths -> Model export in settings)
+		- Exporting collider data is not available just yet
 - Add event and Add multiple events dialogs:
 	- The start and offset times can now be entered in beats in addition to samples and seconds
 		- This only considers the first tempo section in the map
@@ -89,14 +108,14 @@ Features:
 	- There is now a hard limit of 6000 BPM.
 - Obstacles now fade when near the camera so they don't obstruct the view
 	- You can cycle between this, hidden and visible always in the view settings in the top right corner
-	- Transparent models (props, colliders, obstacles) sometimes render in wrong order. I'll see about fixing that later. Transparency is hard =/
-- You can now pick from colours present in the map to set the lobby colours
+	- Transparent models (props and colliders) do not render over obstacles when they should. I'll see about fixing that later. Transparency is hard =/
+- You can now the lobby colours by picking a colour set present in the map
 - The colour dialog has been tweaked:
 	- An "Overrride colours" checkbox now controls whether to show custom colours in map preview
 		- Any changes to the colours will automatically enable override and are applied immediately
 		- The colour button is now crossed out when colours are not overriden (meaning the preview shows colours according to the map)
 	- Model preview and map preview colours now use separate values, setting colours in the art tab no longer affects preview and vice versa
-	- "Set to default" button sets the colours to user-defined colour set (or the lobby colours)
+	- "Set to default" button sets the colours to the lobby colours (new default) or to a user-defined colour set
 	- Entries in the colour section list are shorter so more of them fit on the screen
 
 New shortcuts:
@@ -105,13 +124,13 @@ New shortcuts:
 Fixes:
 - Using tab to move between transform property fields is now guaranteed to follow the correct order
 - Replacing geo colliders now correctly shows the change in preview
-- Copy/pasting into a text field no longer gets truncated to the character limit it is set to be ignored
-- Loading a tween from a file will now correctly change the signal (and not just text box)
+- Copy/pasting into a text field no longer gets truncated to the character limit if is set to be ignored
+- Loading a tween from a file will now correctly change the signal (and not just the text box)
 - Replacing a model will now update the transform tree and tween list, which could previously cause errors
 - The model replace dialog now resets correctly when opened multiple times
 - Fixed a crash when exporting a map with a tween targetting the object itself
 	- Since it turns out this doesn't actually work on top of being buggy, I've removed the option to allow this
-		- Existing maps which do this (Hellfire, for example) will change the tween's traget to the first transform instead. possibly breaking the tween if not adjusted
+		- Existing maps which do this (Hellfire, for example) will change the tween's traget to the first transform instead. possibly breaking the tween
 
 Bugs:
 - Fixed a crash when selecting "Tween only" from the prop list in tween preview
@@ -123,7 +142,7 @@ Bugs:
 
 New options:
 - Removed the option to allow tweening of base transform
-- default_colours_lobby NOT IMPLEMENTED
+- Colours -> Use lobby colours
 
 Notes:
 - See if "MEM.event_reloaded" and similar are necessary. Currently load error unloads previous data - is that a bad thing?

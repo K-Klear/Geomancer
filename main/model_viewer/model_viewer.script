@@ -689,7 +689,7 @@ local function reset_view(mode)
 	MOD.cam_zoom = 8
 	if mode == hash("model") or mode == hash("geo") then
 		CAMERA_POSITION = vmath.vector3(0, 0, 0)
-		go.set_position(vmath.vector3(0, 0, 0), CAMERA_TARGET)
+		go.set_position(vmath.vector3(0, 5, 20), CAMERA_TARGET)
 		MOD.target_y = -25
 		go.set_rotation(vmath.quat(0, 0, 0, 1), MODEL_CAMERA)
 		msg.post("/player_capsule", hash("disable"))
@@ -996,16 +996,23 @@ function update(self, dt)
 		local rot = yaw * pitch
 		go.set_rotation(rot, MODEL_CAMERA)
 		if not MOD.tween_preview then
-			if MOD.find_prop then
-				CAMERA_POSITION = go.get_world_position(preview_model[1].mesh)
-			else
-				local move_vector = vmath.vector3(MOD.cam_target_x, MOD.cam_target_y, 0)
+			if MOD.geo_preview then
+				local move_vector = vmath.vector3(MOD.cam_target_x, 0, MOD.cam_target_z)
 				CAMERA_POSITION = CAMERA_POSITION + vmath.rotate(rot, move_vector)
+				CAMERA_POSITION.y = CAMERA_POSITION.y + MOD.cam_target_y
+				go.set_position(CAMERA_POSITION, MODEL_CAMERA)
+			else
+				if MOD.find_prop then
+					CAMERA_POSITION = go.get_world_position(preview_model[1].mesh)
+				else
+					local move_vector = vmath.vector3(MOD.cam_target_x, MOD.cam_target_y, 0)
+					CAMERA_POSITION = CAMERA_POSITION + vmath.rotate(rot, move_vector)
+				end
+				go.set_position(CAMERA_POSITION, CAMERA_TARGET)
+				MOD.cam_zoom = math.max(MOD.cam_zoom + MOD.cam_target_z, 0)
+				local pos = vmath.rotate(rot, vmath.vector3(0, 0, MOD.cam_zoom))
+				go.set_position(pos, MODEL_CAMERA)
 			end
-			go.set_position(CAMERA_POSITION, CAMERA_TARGET)
-			MOD.cam_zoom = math.max(MOD.cam_zoom + MOD.cam_target_z, 0)
-			local pos = vmath.rotate(rot, vmath.vector3(0, 0, MOD.cam_zoom))
-			go.set_position(pos, MODEL_CAMERA)
 			MOD.cam_target_x, MOD.cam_target_y, MOD.cam_target_z = 0, 0, 0
 		else
 			if MOD.find_prop then
@@ -1027,7 +1034,7 @@ function update(self, dt)
 				local move_vector = vmath.vector3(MOD.cam_target_x, 0, MOD.cam_target_z)
 				CAMERA_POSITION = CAMERA_POSITION + vmath.rotate(rot, move_vector)
 				CAMERA_POSITION.y = CAMERA_POSITION.y + MOD.cam_target_y
-				if MOD.pov_lock and MOD.tween_preview then
+				if MOD.pov_lock then
 					CAMERA_POSITION.x = G.clamp(CAMERA_POSITION.x, -2, 2)
 					CAMERA_POSITION.y = G.clamp(CAMERA_POSITION.y, 0.5, 2.5)
 					CAMERA_POSITION.z = G.clamp(CAMERA_POSITION.z, -2, 2)
@@ -1763,7 +1770,7 @@ function on_message(self, message_id, message, sender)
 		create_geo_models(self)
 		apply_colours_model()
 
-
+		stop_flash(self)
 		msg.post(".", hash("acquire_input_focus"))
 		show_grid(self)
 		show_transforms()

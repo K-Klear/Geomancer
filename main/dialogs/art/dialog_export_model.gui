@@ -25,7 +25,7 @@ nodes {
     y: 400.0
   }
   size {
-    x: 640.0
+    x: 720.0
     y: 460.0
   }
   type: TYPE_BOX
@@ -43,6 +43,11 @@ nodes {
 nodes {
   position {
     y: 203.0
+  }
+  scale {
+    x: 0.75
+    y: 0.75
+    z: 0.75
   }
   size {
     x: 600.0
